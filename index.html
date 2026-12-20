@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English Trainer — Pratique inglês</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <span class="logo">🇬🇧 English Trainer</span>
+      <nav>
+        <button data-v="home" class="active">Início</button>
+        <button data-v="lessons">Lições</button>
+        <button data-v="chat">🗣️ Conversa</button>
+        <button data-v="games">🎮 Jogos</button>
+        <button data-v="review">Revisão</button>
+        <button data-v="progress">Progresso</button>
+        <button data-v="settings">Config</button>
+      </nav>
+      <div class="chips">
+        <select id="chip-level" class="chip-s" title="Seu nível — troque quando quiser"></select>
+        <span class="chip-s" id="chip-streak">🔥 0</span><span class="chip-s" id="chip-xp">⭐ 0 XP</span>
+      </div>
+    </div>
+  </header>
+  <main id="main"></main>
+  <script src="js/data.js"></script>
+  <script src="js/vocab.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/tts.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
