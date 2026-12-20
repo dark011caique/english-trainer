@@ -57,21 +57,21 @@ function validEx(e) {
 }
 
 /** Gera uma lição completa (teoria + frases + exercícios) sobre qualquer tema, no nível atual. */
-async function aiLesson(topic) {
-  const sys = `You are an expert English teacher creating a lesson for Brazilian Portuguese speakers. CEFR level: ${S.level}. Respond ONLY with valid JSON, no markdown fences.
+async function aiLesson(topic, level = S.level) {
+  const sys = `You are an expert English teacher creating a lesson for Brazilian Portuguese speakers. CEFR level: ${level}. Respond ONLY with valid JSON, no markdown fences.
 Schema: {"title":"short title","theory":"explanation in Brazilian Portuguese, 80-150 words, use **bold** and lines starting with '- ' for bullets, include 2-3 English examples","phrases":[{"en":"","pt":""} x4],"ex":[8 items mixing these types:
 {"t":"mc","q":"sentence with ___","options":["a","b","c"],"answer":0-based index},
 {"t":"fill","q":"sentence with ___","hint":"(base word or hint in PT)","answers":["word"]},
 {"t":"order","pt":"Portuguese sentence","words":["shuffled","words"],"answers":["correct sentence without final punctuation"]},
 {"t":"write","pt":"Portuguese sentence","answers":["translation","alternative translation"]}]}
-Make vocabulary and grammar appropriate for ${S.level}. Phrases must be natural and useful.`;
+Make vocabulary and grammar appropriate for ${level}. Phrases must be natural and useful.`;
   const text = await AI.ask(sys, [{ role: 'user', content: `Topic: ${topic}` }], 3000);
   const j = AI.parse(text);
   const ex = (j.ex || []).filter(validEx);
   const phrases = (j.phrases || []).filter((p) => p && p.en && p.pt);
   if (ex.length < 4 || phrases.length < 2) throw new Error('A lição gerada veio incompleta. Tente novamente.');
-  const lesson = { id: 'ai-' + Date.now(), level: S.level, title: '✨ ' + String(j.title || topic), theory: mdLite(j.theory || ''), phrases, ex, ai: true };
-  S.custom.unshift(lesson); S.custom = S.custom.slice(0, 20); save();
+  const lesson = { id: 'ai-' + Date.now(), level, topic, created: Date.now(), title: '✨ ' + String(j.title || topic), theory: mdLite(j.theory || ''), phrases, ex, ai: true };
+  S.custom.unshift(lesson); S.custom = S.custom.slice(0, 100); save();
   return lesson;
 }
 
@@ -82,6 +82,6 @@ async function aiWords(topic) {
   const words = (Array.isArray(j) ? j : []).filter((w) => w && /^[a-zA-Z]{3,12}$/.test(w.en || '') && w.pt).map((w) => [w.en.toLowerCase(), String(w.pt), LEVELS.some((l) => l.id === w.lv) ? w.lv : S.level]);
   if (words.length < 8) throw new Error('A IA gerou poucas palavras. Tente outro tema.');
   const theme = { id: 't-' + Date.now(), name: String(topic).slice(0, 24), emoji: '✨', words };
-  S.themes.unshift(theme); S.themes = S.themes.slice(0, 10); save();
+  S.themes.unshift(theme); S.themes = S.themes.slice(0, 30); save();
   return theme;
 }

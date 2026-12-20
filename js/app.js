@@ -231,27 +231,34 @@ let lessonTab = null;
 function viewLessons() {
   lessonTab = lessonTab || S.level;
   const nl = nextLesson();
+  const genLevel = lessonTab === 'ai' ? S.level : lessonTab; // nível em que a lição nova será criada e salva
   main.innerHTML = `<h1>Lições</h1><p class="sub">Todos os níveis estão liberados. Faça ≥ 90% para ganhar 3 estrelas — e peça à IA uma lição sobre qualquer assunto.</p>
-    <div class="tabs">${LEVELS.map((l) => `<button class="tab ${l.id === lessonTab ? 'active' : ''}" data-l="${l.id}">${l.id} · ${l.name}</button>`).join('')}</div>
-    <div class="card" style="background:linear-gradient(135deg,#eef1ff,#f6efff)"><b>✨ Lição com IA no nível ${lessonTab}</b>
+    <div class="tabs">${LEVELS.map((l) => `<button class="tab ${l.id === lessonTab ? 'active' : ''}" data-l="${l.id}">${l.id} · ${l.name}</button>`).join('')}
+      <button class="tab ${lessonTab === 'ai' ? 'active' : ''}" data-l="ai">✨ Minhas lições IA (${S.custom.length})</button></div>
+    <div class="card" style="background:linear-gradient(135deg,#eef1ff,#f6efff)"><b>✨ Lição com IA no nível ${genLevel}</b>
       <p class="sub" style="margin:4px 0 10px">Digite um assunto de gramática ou vocabulário (ex: <i>phrasal verbs, pedir comida, reuniões de trabalho, passado perfeito</i>).</p>
       <div class="row"><input class="txt" id="aitopic" placeholder="Qual assunto você quer aprender?" style="flex:1;min-width:200px"><button class="btn" id="aigen">Gerar lição</button></div>
       <div class="hint" id="aist"></div></div>
-    ${ALL().filter((l) => l.level === lessonTab).map((l) => {
+    ${ALL().filter((l) => (lessonTab === 'ai' ? l.ai : l.level === lessonTab)).map((l) => {
       const p = S.lessons[l.id];
-      return `<div class="card lesson-item" data-id="${l.id}"><div><div style="font-weight:800">${esc(l.title)}</div>
+      return `<div class="card lesson-item" data-id="${l.id}"><div><div style="font-weight:800">${esc(l.title)} ${l.ai ? `<span class="badge ${l.level}">${l.level}</span>` : ''}</div>
         <div class="sub" style="margin:0">${p ? `Melhor: ${p.best}% · ${p.attempts} tentativa(s)` : 'Ainda não feita'}${nl && nl.id === l.id ? ' · <span class="rec-tag">RECOMENDADA</span>' : ''}</div></div>
-        <div class="spacer"></div>${stars(p?.best ?? -1)}</div>`;
-    }).join('') || '<div class="card empty">Ainda não há lições prontas neste nível. Gere a primeira com a IA acima! ✨</div>'}`;
+        <div class="spacer"></div>${stars(p?.best ?? -1)}${l.ai ? `<button class="icon-btn" data-del="${l.id}" title="Apagar esta lição">🗑</button>` : ''}</div>`;
+    }).join('') || `<div class="card empty">${lessonTab === 'ai' ? 'Você ainda não gerou lições com IA. Digite um assunto acima! ✨' : 'Ainda não há lições prontas neste nível. Gere a primeira com a IA acima! ✨'}</div>`}`;
   $('#aigen').onclick = async () => {
     const t = $('#aitopic').value.trim(); if (!t) return;
     if (!AI.key) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config (⚙️) para usar a IA.');
     $('#aist').textContent = '✨ Criando sua lição… (uns 10 segundos)'; $('#aigen').disabled = true;
-    try { const l = await aiLesson(t); go('lesson', l.id); } catch (e) { $('#aist').textContent = '⚠️ ' + e.message; $('#aigen').disabled = false; }
+    try { const l = await aiLesson(t, genLevel); go('lesson', l.id); } catch (e) { $('#aist').textContent = '⚠️ ' + e.message; $('#aigen').disabled = false; }
   };
   $('#aitopic').onkeydown = (e) => { if (e.key === 'Enter') { e.stopPropagation(); $('#aigen').click(); } };
   main.querySelectorAll('.tab').forEach((t) => (t.onclick = () => { lessonTab = t.dataset.l; viewLessons(); }));
   main.querySelectorAll('.lesson-item').forEach((c) => (c.onclick = () => go('lesson', c.dataset.id)));
+  main.querySelectorAll('[data-del]').forEach((b) => (b.onclick = (ev) => {
+    ev.stopPropagation();
+    if (!confirm('Apagar esta lição gerada pela IA?')) return;
+    S.custom = S.custom.filter((x) => x.id !== b.dataset.del); delete S.lessons[b.dataset.del]; save(); viewLessons();
+  }));
 }
 
 /* ---------- Teoria da lição ---------- */
