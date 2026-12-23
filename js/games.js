@@ -5,19 +5,30 @@ window.gameTimer = null;
 const allThemes = () => ({ ...VOCAB, ...Object.fromEntries((S.themes || []).map((t) => [t.id, t])) });
 const wi = (lv) => levelIdx(lv);
 
-/** Palavras do tema priorizando o nível atual (depois completa com as outras). */
-function pickWords(n, singleOnly = false) {
+/** Distância de nível: 0 = exatamente o seu nível; palavras muito mais fáceis ficam por último. */
+function levelRank(lv) {
+  const d = wi(lv) - levelIdx(S.level);
+  return d === 0 ? 0 : d === -1 ? 1 : d === 1 ? 2 : d < 0 ? 2 - d : 3 + d; // -2→4, -3→5 … (+2→5)
+}
+/** Palavras do tema na faixa do seu nível (nível e 1 abaixo primeiro; só completa com fáceis/difíceis se faltar). */
+function pickWords(n, singleOnly = false, filter) {
   const th = allThemes()[gameTheme] || VOCAB.food;
   let list = th.words.map(([en, pt, lv]) => ({ en, pt, lv }));
   if (singleOnly) list = list.filter((w) => /^[a-z]+$/.test(w.en) && w.en.length <= 10);
-  const ok = shuffle(list.filter((w) => wi(w.lv) <= levelIdx(S.level)));
-  const rest = shuffle(list.filter((w) => wi(w.lv) > levelIdx(S.level)));
-  return [...ok, ...rest].slice(0, n);
+  if (filter) list = list.filter(filter);
+  const seen = new Set();
+  list = list.filter((w) => !seen.has(w.en) && seen.add(w.en));
+  return shuffle(list).sort((a, b) => levelRank(a.lv) - levelRank(b.lv)).slice(0, n); // sort é estável: sorteio dentro de cada faixa
 }
+/** Alternativas erradas parecidas em nível com a palavra certa (evita opções absurdamente fáceis no C1). */
 function distractors(word, n, key) {
-  const pool = Object.values(allThemes()).flatMap((t) => t.words).map(([en, pt]) => ({ en, pt }));
+  const pool = Object.values(allThemes()).flatMap((t) => t.words).map(([en, pt, lv]) => ({ en, pt, lv }));
   const seen = new Set([word[key]]); const out = [];
-  for (const w of shuffle(pool)) { if (!seen.has(w[key])) { seen.add(w[key]); out.push(w[key]); } if (out.length === n) break; }
+  const near = (w) => Math.abs(wi(w.lv) - wi(word.lv));
+  for (const w of shuffle(pool).sort((a, b) => near(a) - near(b))) {
+    if (!seen.has(w[key])) { seen.add(w[key]); out.push(w[key]); }
+    if (out.length === n) break;
+  }
   return out;
 }
 const gameBack = () => `<div class="row"><button class="btn ghost" id="gback">← Jogos</button></div>`;
@@ -51,7 +62,7 @@ function viewGames() {
   main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => ({ ws: gWordSearch, quiz: gQuiz, mem: gMemory, scr: gScramble }[b.dataset.g])()));
   $('#aib').onclick = async () => {
     const t = $('#ait').value.trim(); if (!t) return;
-    if (!AI.key) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config para criar temas com IA.');
+    if (!AI.ready) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config para criar temas com IA.');
     $('#aist').textContent = '✨ Gerando palavras…'; $('#aib').disabled = true;
     try { const th = await aiWords(t); gameTheme = th.id; viewGames(); } catch (e) { $('#aist').textContent = '⚠️ ' + e.message; $('#aib').disabled = false; }
   };
@@ -154,7 +165,11 @@ function gQuiz() {
 
 /* ---------- Jogo da memória ---------- */
 function gMemory() {
-  const ws = pickWords(8);
+  // evita cartas idênticas (hotel/hotel), traduções muito longas (estouram a carta) e traduções repetidas
+  const usedPt = new Set();
+  const fits = (w) => norm(w.en) !== norm(w.pt) && w.pt.length <= 16 && !/\s.*\s.*\s/.test(w.pt);
+  let ws = pickWords(24, false, fits).filter((w) => !usedPt.has(norm(w.pt)) && usedPt.add(norm(w.pt))).slice(0, 8);
+  if (ws.length < 6) ws = pickWords(8);
   const cards = shuffle(ws.flatMap((w, i) => [{ k: i, txt: w.en, lang: 'en' }, { k: i, txt: w.pt, lang: 'pt' }]));
   let open = [], matched = 0, moves = 0, secs = 0, busy = false;
   main.innerHTML = `${gameBack()}<h1 style="margin-top:12px">🃏 Jogo da memória</h1><p class="sub">Combine a palavra em inglês (azul) com a tradução (verde).</p>

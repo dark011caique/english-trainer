@@ -357,7 +357,7 @@ LESSONS.push(
     ],
   },
   {
-    id: 'c1-phrasal', level: 'C1', title: 'Phrasal verbs essenciais',
+    id: 'b2-phrasal', level: 'B2', title: 'Phrasal verbs essenciais',
     theory: `<p>Verbo + partícula com sentido próprio. Alguns são separáveis: <i>turn the light off / turn off the light</i>.</p>
       <ul><li><b>come up with</b> = ter uma ideia · <b>put up with</b> = tolerar</li>
       <li><b>carry out</b> = realizar · <b>look into</b> = investigar</li>
@@ -371,6 +371,41 @@ LESSONS.push(
       { t: 'fill', q: 'I can\'t put ___ with his rudeness.', hint: '(up)', answers: ['up'] },
       { t: 'order', pt: 'Ela teve uma ideia incrível.', words: ['She', 'came', 'up', 'with', 'an', 'amazing', 'idea'], answers: ['She came up with an amazing idea'] },
       { t: 'write', pt: 'Ficamos sem leite.', answers: ['We ran out of milk', 'We have run out of milk', 'We have run out of milk'] },
+    ],
+  },
+  {
+    id: 'b2-passive2', level: 'B2', title: 'Passiva avançada (modais, perfeita, causativa)',
+    theory: `<p><b>Passiva com modais:</b> modal + be + particípio → <i>The report must be submitted by Friday.</i></p>
+      <p><b>Passiva perfeita / contínua:</b> <i>The bridge has been repaired.</i> · <i>The road is being resurfaced.</i> · <i>By May, the contract will have been signed.</i></p>
+      <p><b>Passiva impessoal (reporting):</b> <i>It is believed that…</i> / <i>He is said to be…</i> / <i>She is known to have left.</i></p>
+      <p><b>Causativa:</b> <i>have/get + objeto + particípio</i> → <i>I had my car repaired.</i> (mandei consertar)</p>`,
+    phrases: [{ en: 'The report must be submitted by Friday.', pt: 'O relatório deve ser entregue até sexta.' }, { en: 'He is said to be the best surgeon in the country.', pt: 'Dizem que ele é o melhor cirurgião do país.' }, { en: 'I had my laptop repaired last week.', pt: 'Mandei consertar meu notebook semana passada.' }],
+    ex: [
+      { t: 'mc', q: 'The old building ___ at the moment.', options: ['is being renovated', 'is renovated', 'has renovated'], answer: 0 },
+      { t: 'mc', q: 'By next year, the tunnel ___ completed.', options: ['will be', 'will have been', 'is being'], answer: 1 },
+      { t: 'fill', q: 'She is believed ___ left the country. (ter deixado)', hint: '(to have + particípio)', answers: ['to have'] },
+      { t: 'fill', q: 'I need to ___ my hair cut. (mandar cortar)', hint: '(have/get)', answers: ['have', 'get'] },
+      { t: 'order', pt: 'O relatório deve ser entregue amanhã.', words: ['The', 'report', 'must', 'be', 'submitted', 'tomorrow'], answers: ['The report must be submitted tomorrow'] },
+      { t: 'write', pt: 'Dizem que ele é o melhor cirurgião do país.', answers: ['He is said to be the best surgeon in the country', 'It is said that he is the best surgeon in the country'] },
+    ],
+  },
+  {
+    id: 'c1-phrasal', level: 'C1', title: 'Phrasal verbs avançados',
+    theory: `<p>Phrasal verbs de registro profissional e de nuance — comuns em reuniões, notícias e textos acadêmicos:</p>
+      <ul><li><b>get away with</b> = escapar impune · <b>bring about</b> = provocar, causar</li>
+      <li><b>play down</b> = minimizar · <b>tone down</b> = suavizar</li>
+      <li><b>fall through</b> = fracassar (planos) · <b>pan out</b> = dar certo / resultar</li>
+      <li><b>back up</b> = respaldar, apoiar com provas · <b>spell out</b> = explicar em detalhes</li>
+      <li><b>clamp down on</b> = reprimir/endurecer contra · <b>cut back on</b> = reduzir (gastos)</li>
+      <li><b>weigh up</b> = ponderar · <b>stand out</b> = destacar-se</li></ul>`,
+    phrases: [{ en: 'The deal fell through at the last minute.', pt: 'O negócio fracassou na última hora.' }, { en: 'The government plans to clamp down on tax evasion.', pt: 'O governo planeja endurecer contra a sonegação.' }, { en: 'You need to spell out the risks to the board.', pt: 'Você precisa detalhar os riscos para o conselho.' }],
+    ex: [
+      { t: 'mc', q: 'The manager tried to ___ the problem, but everyone knew it was serious.', options: ['play down', 'bring about', 'back up'], answer: 0 },
+      { t: 'mc', q: 'Their plan to expand abroad ___ when the funding was withdrawn.', options: ['panned out', 'fell through', 'stood out'], answer: 1 },
+      { t: 'fill', q: 'The new policy could ___ about a major change in the industry. (provocar)', hint: '(bring)', answers: ['bring'] },
+      { t: 'fill', q: 'We must cut ___ on unnecessary expenses.', hint: '(back)', answers: ['back'] },
+      { t: 'order', pt: 'Ele não vai escapar impune dessa vez.', words: ['He', 'will', 'not', 'get', 'away', 'with', 'it', 'this', 'time'], answers: ['He will not get away with it this time', "He won't get away with it this time"] },
+      { t: 'write', pt: 'Você precisa detalhar os riscos para o conselho.', answers: ['You need to spell out the risks to the board', 'You must spell out the risks to the board', 'You have to spell out the risks to the board'] },
     ],
   },
 );

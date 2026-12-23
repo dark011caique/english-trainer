@@ -1,32 +1,9 @@
-/* ===== Integração com a API do Claude (chamada direta do navegador) =====
-   A chave fica só no localStorage deste navegador (nunca vai no backup). */
+/* ===== IA do app (usa a camada LLM: Claude, ChatGPT, Gemini, Foundry…) =====
+   As chaves ficam só no localStorage deste navegador (nunca vão no backup). */
 const AI = {
-  get key() { return localStorage.getItem('et.key') || ''; },
-  set key(v) { v ? localStorage.setItem('et.key', v.trim()) : localStorage.removeItem('et.key'); },
-
-  async ask(system, messages, maxTokens = 1200) {
-    if (!this.key) throw new Error('Configure sua chave da API em Config.');
-    let r;
-    try {
-      r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': this.key,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({ model: S.settings.model || 'claude-haiku-5-5', max_tokens: maxTokens, system, messages }),
-      });
-    } catch { throw new Error('Sem conexão com a API. Verifique sua internet.'); }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      if (r.status === 401) throw new Error('Chave da API inválida (401).');
-      if (r.status === 429) throw new Error('Limite de uso atingido (429). Tente em instantes.');
-      throw new Error(j.error?.message || 'Erro da API: HTTP ' + r.status);
-    }
-    return (j.content || []).map((b) => b.text || '').join('');
-  },
+  get ready() { return LLM.ready; },
+  get key() { return LLM.key; },
+  ask(system, messages, maxTokens = 1200) { return LLM.ask({ system, messages, maxTokens }); },
 
   parse(text) {
     const m = text.match(/[\[{][\s\S]*[\]}]/);
@@ -64,7 +41,7 @@ Schema: {"title":"short title","theory":"explanation in Brazilian Portuguese, 80
 {"t":"fill","q":"sentence with ___","hint":"(base word or hint in PT)","answers":["word"]},
 {"t":"order","pt":"Portuguese sentence","words":["shuffled","words"],"answers":["correct sentence without final punctuation"]},
 {"t":"write","pt":"Portuguese sentence","answers":["translation","alternative translation"]}]}
-Make vocabulary and grammar appropriate for ${level}. Phrases must be natural and useful.`;
+Calibration: ${cefrGuide(level)} Every exercise must genuinely require ${level}-level knowledge. If an item could be answered by an A2 or B1 learner, replace it with a harder one. Phrases must be natural and useful.`;
   const text = await AI.ask(sys, [{ role: 'user', content: `Topic: ${topic}` }], 3000);
   const j = AI.parse(text);
   const ex = (j.ex || []).filter(validEx);
@@ -77,11 +54,21 @@ Make vocabulary and grammar appropriate for ${level}. Phrases must be natural an
 
 /** Gera uma lista de palavras de um tema para os jogos. */
 async function aiWords(topic) {
-  const sys = `You create vocabulary lists for Brazilian learners of English at CEFR level ${S.level}. Respond ONLY with a JSON array of 14 objects {"en":"single english word, letters only, 4-10 letters","pt":"Portuguese meaning","lv":"A1|A2|B1|B2|C1"}. Words must relate to the topic.`;
+  const sys = `You create vocabulary lists for Brazilian learners of English. Target CEFR level: ${S.level}. ${cefrGuide(S.level)} Respond ONLY with a JSON array of 14 objects {"en":"single english word, letters only, 4-10 letters","pt":"Portuguese meaning","lv":"A1|A2|B1|B2|C1"}. At least 10 words must be at ${S.level} level and the rest one level below. Label each word with its TRUE CEFR level - never inflate it. Words must relate to the topic.`;
   const j = AI.parse(await AI.ask(sys, [{ role: 'user', content: `Topic: ${topic}` }], 1200));
-  const words = (Array.isArray(j) ? j : []).filter((w) => w && /^[a-zA-Z]{3,12}$/.test(w.en || '') && w.pt).map((w) => [w.en.toLowerCase(), String(w.pt), LEVELS.some((l) => l.id === w.lv) ? w.lv : S.level]);
+  const words = (Array.isArray(j) ? j : []).filter((w) => w && /^[a-zA-Z]{3,12}$/.test(w.en || '') && w.pt).map((w) => [w.en.toLowerCase(), String(w.pt), LEVELS.some((l) => l.id === w.lv) ? w.lv : 'B1']);
   if (words.length < 8) throw new Error('A IA gerou poucas palavras. Tente outro tema.');
   const theme = { id: 't-' + Date.now(), name: String(topic).slice(0, 24), emoji: '✨', words };
   S.themes.unshift(theme); S.themes = S.themes.slice(0, 30); save();
   return theme;
 }
+
+/** Descrição do que significa cada nível CEFR — usada nos prompts para a IA não "inflar" ou "rebaixar" o conteúdo. */
+const CEFR_GUIDE = {
+  A1: 'A1 = beginner: only the most common ~500 words, present simple, to be, can, very short sentences, concrete daily topics.',
+  A2: 'A2 = elementary: ~1000-1500 common words, past simple, future with going to/will, comparatives, simple connectors (and, but, because), familiar everyday topics.',
+  B1: 'B1 = intermediate: opinions, experiences, plans; present perfect, first conditional, modals of advice/obligation, relative clauses, common phrasal verbs; avoid rare vocabulary.',
+  B2: 'B2 = upper-intermediate: abstract and technical topics; second/third conditionals, passive in all tenses, reported speech, wish, modals of deduction, linking devices, less common vocabulary and collocations.',
+  C1: 'C1 = advanced: nuance, register and implication; inversion, cleft sentences, mixed and formal conditionals, subjunctive, advanced passives, idioms, collocations, academic/professional vocabulary. Do NOT use basic vocabulary or simple grammar; distractors must differ in subtle ways (register, collocation, nuance).',
+};
+const cefrGuide = (lv) => CEFR_GUIDE[lv] || '';

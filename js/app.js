@@ -247,7 +247,7 @@ function viewLessons() {
     }).join('') || `<div class="card empty">${lessonTab === 'ai' ? 'Você ainda não gerou lições com IA. Digite um assunto acima! ✨' : 'Ainda não há lições prontas neste nível. Gere a primeira com a IA acima! ✨'}</div>`}`;
   $('#aigen').onclick = async () => {
     const t = $('#aitopic').value.trim(); if (!t) return;
-    if (!AI.key) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config (⚙️) para usar a IA.');
+    if (!AI.ready) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config (⚙️) para usar a IA.');
     $('#aist').textContent = '✨ Criando sua lição… (uns 10 segundos)'; $('#aigen').disabled = true;
     try { const l = await aiLesson(t, genLevel); go('lesson', l.id); } catch (e) { $('#aist').textContent = '⚠️ ' + e.message; $('#aigen').disabled = false; }
   };
@@ -571,21 +571,45 @@ function viewSettings() {
       <div id="tp-eleven"><label class="f">Chave da ElevenLabs</label><input class="txt" id="elk" type="password" autocomplete="off">
         <label class="f">ID da voz (voice id)</label><input class="txt" id="elv" autocomplete="off"><div class="hint">Padrão: Rachel. Copie o ID de outra voz em elevenlabs.io → Voices.</div></div>
       <div class="row" style="margin-top:12px"><button class="btn sec" id="tpsave">Salvar e ouvir</button><span class="hint" id="tpst"></span></div></div>
-    <div class="card"><b>🤖 IA (Claude)</b><p class="sub">Usada na conversa por voz, nas lições geradas e nos temas dos jogos. A chave fica só neste navegador (não entra no backup) — não use em computador compartilhado.</p>
-      <label class="f" style="margin-top:0">Chave da API Anthropic</label><input class="txt" id="key" type="password" placeholder="sk-ant-..." value="${esc(AI.key)}" autocomplete="off">
-      <label class="f">Modelo</label><select id="model">${[['claude-haiku-5-5', 'Haiku 5.5 — rápido e barato (recomendado p/ conversa)'], ['claude-sonnet-5-5', 'Sonnet 5.5 — mais preciso'], ['claude-opus-5-5', 'Opus 5.5 — o mais capaz']].map(([v, n]) => `<option value="${v}" ${S.settings.model === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="card"><b>🤖 Provedor de IA</b><p class="sub">Usado na conversa por voz, nas lições geradas e nos temas dos jogos. As chaves ficam só neste navegador (não entram no backup) — não use em computador compartilhado.</p>
+      <label class="f" style="margin-top:0">Provedor</label>
+      <select id="llm-p">${Object.entries(LLM.PROVIDERS).map(([k, p]) => `<option value="${k}">${esc(p.name)}</option>`).join('')}</select>
+      <div id="llm-endpoint"><label class="f">Endpoint do recurso Azure</label><input class="txt" id="llm-ep" placeholder="https://SEU-RECURSO.openai.azure.com  ou  https://SEU-RECURSO.services.ai.azure.com" autocomplete="off"></div>
+      <div id="llm-base"><label class="f">URL base da API (OpenAI-compatível)</label><input class="txt" id="llm-bu" placeholder="https://api.groq.com/openai/v1  ·  http://localhost:11434/v1" autocomplete="off"></div>
+      <label class="f" id="llm-kl">Chave da API</label><input class="txt" id="llm-key" type="password" autocomplete="off">
+      <label class="f" id="llm-ml">Modelo</label><input class="txt" id="llm-model" list="llm-models" autocomplete="off"><datalist id="llm-models"></datalist>
+      <div class="hint" id="llm-hint"></div>
       <div class="row" style="margin-top:12px"><button class="btn sec" id="keysave">Salvar e testar conexão</button><span class="hint" id="keyst"></span></div></div>
     <div class="card"><b>Dados</b><p class="sub">Seu progresso fica salvo neste navegador.</p>
       <button class="btn ghost" id="exp">Exportar backup</button> <label class="btn ghost" style="display:inline-block">Importar<input type="file" id="imp" accept=".json" hidden></label>
       <button class="btn danger" id="reset" style="margin-left:8px">Apagar progresso</button></div>`;
   $('#lv').onchange = (e) => { S.level = e.target.value; lessonTab = S.level; save(); updateChips(); };
   $('#pt').onclick = () => go('placement');
-  $('#model').onchange = (e) => { S.settings.model = e.target.value; save(); };
+  // ---- provedor de IA (Claude / OpenAI / Gemini / Foundry / compatível) ----
+  const fillLLM = (prov) => {
+    const c = LLM.cfg(), p = LLM.PROVIDERS[prov];
+    $('#llm-p').value = prov;
+    $('#llm-endpoint').hidden = !p.needsEndpoint; $('#llm-base').hidden = !p.needsBase;
+    $('#llm-ep').value = c.foundryEndpoint || ''; $('#llm-bu').value = c.customBase || '';
+    $('#llm-key').value = c.keys[prov] || ''; $('#llm-key').placeholder = p.keyHint || '';
+    $('#llm-model').value = c.models[prov] || p.model || '';
+    $('#llm-ml').textContent = p.modelLabel || 'Modelo';
+    $('#llm-models').innerHTML = (p.models || []).map((m) => `<option value="${m}">`).join('');
+    $('#llm-hint').innerHTML = prov === 'foundry' ? 'Use o endpoint e a chave do seu recurso no portal Azure/Foundry e o <b>nome do deployment</b> como modelo. Se o navegador bloquear (CORS), será preciso um proxy da empresa.'
+      : prov === 'custom' ? 'Qualquer API que aceite <code>POST /chat/completions</code> no formato OpenAI (Groq, OpenRouter, Ollama local, proxy interno…).'
+      : `Crie a chave em <b>${p.link}</b>. O nome do modelo é editável — digite outro se quiser.`;
+    $('#keyst').textContent = '';
+  };
+  $('#llm-p').onchange = (e) => { const c = LLM.cfg(); c.provider = e.target.value; LLM.save(c); fillLLM(c.provider); };
+  fillLLM(LLM.provider);
   $('#keysave').onclick = async () => {
-    AI.key = $('#key').value; const st = $('#keyst');
-    if (!AI.key) { st.textContent = 'Chave removida.'; return; }
+    const c = LLM.cfg(), prov = $('#llm-p').value, st = $('#keyst');
+    c.provider = prov; c.keys[prov] = $('#llm-key').value.trim(); c.models[prov] = $('#llm-model').value.trim();
+    c.foundryEndpoint = $('#llm-ep').value.trim(); c.customBase = $('#llm-bu').value.trim();
+    LLM.save(c);
+    if (!LLM.ready) { st.textContent = '⚠️ Preencha os campos obrigatórios do provedor.'; return; }
     st.textContent = 'Testando…';
-    try { await AI.ask('Reply with the single word: ok', [{ role: 'user', content: 'ping' }], 10); st.textContent = '✅ Conectado!'; }
+    try { await AI.ask('Reply with the single word: ok', [{ role: 'user', content: 'ping' }], 16); st.textContent = '✅ Conectado!'; }
     catch (e) { st.textContent = '⚠️ ' + e.message; }
   };
   $('#goal').onchange = (e) => { S.settings.goal = Math.max(10, +e.target.value || 50); save(); };

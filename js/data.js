@@ -27,11 +27,11 @@ const PLACEMENT = [
   { lv: 'B1', t: 'mc', q: 'You look sick. You ___ see a doctor.', options: ['should', 'can to', 'must to'], answer: 0 },
   { lv: 'B1', t: 'mc', q: 'If it ___ tomorrow, we will stay home.', options: ['will rain', 'rains', 'rained'], answer: 1 },
   { lv: 'B2', t: 'mc', q: 'If I ___ rich, I would travel the world.', options: ['am', 'will be', 'were'], answer: 2 },
-  { lv: 'B2', t: 'mc', q: 'The window ___ by the children yesterday.', options: ['broke', 'was broken', 'has broke'], answer: 1 },
+  { lv: 'B2', t: 'mc', q: 'The contract ___ by the board before the end of the month.', options: ['will have been approved', 'will approve', 'has been approving'], answer: 0 },
   { lv: 'B2', t: 'mc', q: 'I wish I ___ more free time.', options: ['had', 'have', 'would have'], answer: 0 },
   { lv: 'C1', t: 'mc', q: 'Had I known about the delay, I ___ earlier.', options: ['would leave', 'would have left', 'had left'], answer: 1 },
   { lv: 'C1', t: 'mc', q: 'Not only ___ late, but he also forgot the documents.', options: ['he arrived', 'arrived he', 'did he arrive'], answer: 2 },
-  { lv: 'C1', t: 'mc', q: 'She insisted ___ paying for the dinner.', options: ['to', 'on', 'for'], answer: 1 },
+  { lv: 'C1', t: 'mc', q: "I'd rather you ___ smoke in here, if you don't mind.", options: ["don't", "didn't", "wouldn't"], answer: 1 },
 ];
 
 const LESSONS = [
@@ -266,7 +266,7 @@ const LESSONS = [
     ],
   },
   {
-    id: 'b2-passive', level: 'B2', title: 'Voz passiva',
+    id: 'b2-passive', level: 'B1', title: 'Voz passiva (básico)',
     theory: `
       <p>Foco na ação, não em quem a faz: <b>be + particípio</b>.</p>
       <p>Present: <i>English is spoken here.</i><br>

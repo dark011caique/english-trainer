@@ -174,7 +174,7 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 
 /* ===== caça-palavras ===== */
 .ws-wrap { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px; }
-.ws { display: grid; gap: 3px; width: min(100%, 440px); user-select: none; }
+.ws { display: grid; gap: 3px; min-width: 0; width: min(100%, 440px); user-select: none; }
 .ws-c { aspect-ratio: 1; border: 0; border-radius: 8px; background: var(--bg); font: inherit; font-weight: 800; font-size: clamp(.8rem, 3.5vw, 1.15rem); cursor: pointer; padding: 0; color: var(--text); }
 .ws-c:hover { background: #dfe5ff; }
 .ws-c.sel { background: var(--primary); color: #fff; }
@@ -188,10 +188,10 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 .ws-w .en { font-weight: 800; }
 
 /* ===== memória ===== */
-.mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
-.mc { aspect-ratio: 1.15; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 800; position: relative; padding: 6px; color: #fff; }
+.mem { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.mc { min-width: 0; min-height: 64px; aspect-ratio: 1.15; overflow: hidden; border: 0; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 800; position: relative; padding: 6px; color: #fff; }
 .mc.en { background: var(--primary); } .mc.pt { background: var(--ok); }
-.mc .front { display: none; font-size: clamp(.75rem, 2.8vw, 1rem); }
+.mc .front { display: none; font-size: clamp(.62rem, 2.7vw, .95rem); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 .mc.open .back, .mc.done .back { display: none; }
 .mc.open .front, .mc.done .front { display: inline; }
 .mc.open { background: #fff; color: var(--text); box-shadow: inset 0 0 0 3px var(--primary); }
@@ -205,3 +205,12 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 20px); background: #1d2433; color: #fff; padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: .25s; z-index: 50; max-width: 90vw; font-size: .9rem; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===== celular: menu em rolagem horizontal e grades que não estouram a tela ===== */
+@media (max-width: 700px) {
+  nav { flex-basis: 100%; order: 3; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  nav button { white-space: nowrap; }
+  .chips { margin-left: auto; }
+  .ws-list { min-width: 0; flex-basis: 100%; }
+  .chat-log { height: 320px; }
+}

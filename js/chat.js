@@ -13,13 +13,12 @@ const chat = { scen: 'free', msgs: [], log: [], busy: false, hands: true, tts: t
 
 function viewChat() {
   chat.active = true;
-  if (!AI.key) {
-    main.innerHTML = `<h1>Conversa com o tutor</h1><p class="sub">Pratique falando de verdade: você fala, o tutor (Claude) responde em voz alta e corrige seus erros.</p>
-      <div class="card"><b>Primeiro, conecte sua chave da API da Anthropic</b>
-      <p class="sub">Crie uma chave em console.anthropic.com. Ela fica salva só neste navegador e é enviada apenas para a API da Anthropic.</p>
-      <input class="txt" id="k" type="password" placeholder="sk-ant-..." autocomplete="off">
-      <div class="row" style="margin-top:12px"><button class="btn" id="sv">Salvar e começar</button></div></div>`;
-    $('#sv').onclick = () => { const v = $('#k').value.trim(); if (!v.startsWith('sk-')) return alert('Cole uma chave válida (começa com sk-).'); AI.key = v; viewChat(); };
+  if (!AI.ready) {
+    main.innerHTML = `<h1>Conversa com o tutor</h1><p class="sub">Pratique falando de verdade: você fala, o tutor (IA) responde em voz alta e corrige seus erros.</p>
+      <div class="card"><b>Primeiro, conecte um provedor de IA</b>
+      <p class="sub">Funciona com Claude (Anthropic), ChatGPT (OpenAI), Gemini (Google), Azure AI Foundry ou qualquer API compatível com OpenAI. A chave fica salva só neste navegador.</p>
+      <div class="row"><button class="btn" id="sv">Configurar IA</button></div></div>`;
+    $('#sv').onclick = () => go('settings');
     return;
   }
   main.innerHTML = `<div class="row"><div><h1 style="margin:0">Conversa com o tutor</h1><p class="sub" style="margin:0">Nível ${S.level} · fale em inglês, eu corrijo no fim de cada frase.</p></div></div>
@@ -60,7 +59,7 @@ function newChat() {
 
 function chatSystem() {
   return `You are a warm, patient English tutor having a SPOKEN conversation with a Brazilian Portuguese speaker. Role-play scenario: ${SCENARIOS[chat.scen][1]}
-Student CEFR level: ${S.level}. Use vocabulary and grammar suitable for that level.
+Student CEFR level: ${S.level}. ${cefrGuide(S.level)}
 Rules: reply in English with 1-3 SHORT sentences (they will be read aloud) and end with a question that keeps the dialogue going. Stay in character.
 Evaluate the student's LAST message: if it has grammar/word-choice mistakes, give the corrected sentence and a very short explanation in Brazilian Portuguese. Ignore capitalization/punctuation and speech-recognition artifacts. If it is fine, leave correction and explain empty.
 Respond ONLY with JSON (no fences): {"reply":"your English reply","pt":"Portuguese translation of your reply","correction":"corrected student sentence or empty string","explain":"short Portuguese explanation or empty string"}`;
@@ -75,6 +74,7 @@ async function sendUser(text) {
 async function sendToAI(userText, silentStart) {
   chat.busy = true; stopListen(true); setStatus('🤔 O tutor está pensando…');
   const history = [...chat.msgs, { role: 'user', content: userText }].slice(-14);
+  while (history.length > 1 && history[0].role !== 'user') history.shift(); // todos os provedores exigem começar por "user"
   try {
     const raw = await AI.ask(chatSystem(), history, 600);
     if (!chat.active) return;
@@ -93,7 +93,6 @@ async function sendToAI(userText, silentStart) {
     chat.busy = false;
     if (!chat.active) return;
     setStatus('⚠️ ' + err.message);
-    if (/401|inválida/.test(err.message)) { AI.key = ''; }
   }
 }
 
