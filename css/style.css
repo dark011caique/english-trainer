@@ -214,3 +214,12 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
   .ws-list { min-width: 0; flex-basis: 100%; }
   .chat-log { height: 320px; }
 }
+
+/* ===== explicação do erro ===== */
+.why { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #eef1ff; color: var(--text); }
+.why > b { display: block; margin-bottom: 4px; color: var(--primary-d); }
+.why-body p { margin: 4px 0; }
+.why .rule { margin-top: 8px; font-size: .9rem; }
+.why .rule summary { cursor: pointer; font-weight: 700; color: var(--primary-d); }
+.why .rule table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.why .rule th, .why .rule td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }

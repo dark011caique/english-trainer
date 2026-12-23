@@ -318,6 +318,7 @@ function renderExercise() {
       const cls = res.status === 'ok' ? 'ok' : res.status === 'almost' ? 'almost' : 'bad';
       const title = res.status === 'ok' ? '✅ Correto! +10 XP' : res.status === 'almost' ? '🟡 Quase! Atenção à grafia (+10 XP)' : '❌ Não foi dessa vez';
       fb.innerHTML = `<div class="feedback ${cls}"><b>${title}</b>${res.html || ''}</div>`;
+      if (res.status === 'bad' && res.given !== undefined) showWhy(e, res, fb); // explica o erro
     }
     save();
     act.textContent = sess.i === sess.exercises.length - 1 ? 'Ver resultado' : 'Continuar';
@@ -358,7 +359,7 @@ const RENDER = {
       check() {
         const ok = opts[sel].c;
         box.querySelectorAll('.opt').forEach((b, i) => { b.disabled = true; b.classList.remove('sel'); if (opts[i].c) b.classList.add('right'); else if (i === sel) b.classList.add('wrong'); });
-        return { status: ok ? 'ok' : 'bad', html: ok ? '' : `Resposta correta: <b style="display:inline">${esc(opts.find((x) => x.c).o)}</b>` };
+        return { status: ok ? 'ok' : 'bad', given: opts[sel].o, correct: opts.find((x) => x.c).o, html: ok ? '' : `Resposta correta: <b style="display:inline">${esc(opts.find((x) => x.c).o)}</b>` };
       },
     };
   },
@@ -371,7 +372,7 @@ const RENDER = {
       onReady: (f) => (ready = f), lock: () => (inp.disabled = true),
       check() {
         const g = grade(inp.value, e.answers, false);
-        return { status: g.status, html: g.status === 'ok' ? '' : `Resposta correta: <b style="display:inline">${esc(e.answers[0])}</b>${e.answers.length > 1 ? ` <span class="hint">(também: ${esc(e.answers.slice(1).join(', '))})</span>` : ''}` };
+        return { status: g.status, given: inp.value.trim(), correct: e.answers[0], html: g.status === 'ok' ? '' : `Resposta correta: <b style="display:inline">${esc(e.answers[0])}</b>${e.answers.length > 1 ? ` <span class="hint">(também: ${esc(e.answers.slice(1).join(', '))})</span>` : ''}` };
       },
     };
   },
@@ -430,7 +431,7 @@ function textResult(input, answers, allowTypo = true, extra = '') {
   if (g.status === 'ok') return { status: 'ok', html: extra };
   const sh = answers[0];
   return {
-    status: g.status,
+    status: g.status, given: String(input).trim(), correct: g.best,
     html: `${g.diff ? `<div>Sua resposta: ${g.diff}</div>` : ''}<div>Correta: <b style="display:inline">${esc(g.best)}</b></div>` +
       (answers.length > 1 ? `<div class="hint">Outras formas aceitas: ${esc(answers.filter((a) => a !== g.best).join(' / '))}</div>` : '') + extra,
   };

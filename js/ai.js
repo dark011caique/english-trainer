@@ -72,3 +72,57 @@ const CEFR_GUIDE = {
   C1: 'C1 = advanced: nuance, register and implication; inversion, cleft sentences, mixed and formal conditionals, subjunctive, advanced passives, idioms, collocations, academic/professional vocabulary. Do NOT use basic vocabulary or simple grammar; distractors must differ in subtle ways (register, collocation, nuance).',
 };
 const cefrGuide = (lv) => CEFR_GUIDE[lv] || '';
+
+/* ===== Explicação do erro: por que está errado e por que a resposta correta está certa ===== */
+const WHY_CACHE = new Map();
+
+function exerciseSummary(e, res) {
+  const lines = [`Exercise type: ${e.t}`];
+  if (e.t === 'mc') lines.push(`Question: ${e.q}`, `Options: ${e.options.join(' | ')}`);
+  else if (e.t === 'fill') lines.push(`Sentence with gap: ${e.q}`, e.hint ? `Hint: ${e.hint}` : '');
+  else if (e.t === 'order') lines.push(`Task: put the words in order to say (Portuguese): ${e.pt}`, `Words: ${e.words.join(' ')}`);
+  else if (e.t === 'write') lines.push(`Task: translate to English (Portuguese): ${e.pt}`);
+  else if (e.t === 'listen') lines.push('Task: dictation (the student listened and typed what they heard)');
+  lines.push(`Student answered: ${res.given || '(empty)'}`, `Correct answer: ${res.correct}`);
+  return lines.filter(Boolean).join('\n');
+}
+
+async function explainMistake(e, res, level) {
+  const key = exerciseSummary(e, res);
+  if (WHY_CACHE.has(key)) return WHY_CACHE.get(key);
+  const sys = `You are a friendly English teacher for Brazilian Portuguese speakers. Student CEFR level: ${level}.
+A student got an exercise wrong. Reply in Brazilian Portuguese, plain text (no JSON), at most ~90 words, with exactly these three labeled parts, using **bold** for the labels:
+**Por que está errado:** explain specifically what is wrong with the student's answer (grammar rule, word choice, spelling, meaning). If the answer was empty, skip this and say so briefly.
+**Por que a correta está certa:** name the rule or point of vocabulary that makes the correct answer right.
+**Exemplo:** one short English sentence using the same point, with the Portuguese translation in parentheses.
+Be specific to THIS sentence, never generic.`;
+  const text = (await AI.ask(sys, [{ role: 'user', content: key }], 450)).trim();
+  WHY_CACHE.set(key, text);
+  return text;
+}
+
+/** Resumo da regra da lição (mostrado quando não há IA configurada ou ela falha). */
+function ruleFallback(e) {
+  const l = typeof ALL === 'function' ? ALL().find((x) => x.id === e.lesson) : null;
+  return l && l.theory ? `<details class="rule"><summary>📘 Revisar a regra: ${esc(l.title)}</summary>${l.theory}</details>` : '';
+}
+
+function showWhy(e, res, fb) {
+  const lesson = typeof ALL === 'function' ? ALL().find((x) => x.id === e.lesson) : null;
+  const box = document.createElement('div');
+  box.className = 'why';
+  fb.appendChild(box);
+  const fallback = ruleFallback(e);
+  if (!AI.ready) {
+    box.innerHTML = `<b>💡 Por que errei?</b><div class="hint">Conecte uma IA em <b>Config</b> para receber a explicação detalhada de cada erro.</div>${fallback}`;
+    return;
+  }
+  box.innerHTML = '<b>💡 Por que errei?</b><div class="why-body">⏳ Gerando explicação…</div>';
+  explainMistake(e, res, lesson?.level || S.level).then((txt) => {
+    if (!box.isConnected) return; // já passou para outro exercício
+    box.innerHTML = `<b>💡 Por que errei?</b><div class="why-body">${mdLite(txt)}</div>${fallback}`;
+  }).catch((err) => {
+    if (!box.isConnected) return;
+    box.innerHTML = `<b>💡 Por que errei?</b><div class="hint">Não consegui gerar a explicação agora (${esc(err.message)}).</div>${fallback}`;
+  });
+}
