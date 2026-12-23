@@ -3,6 +3,7 @@
    Determinístico (mesmas tarefas a cada carga) e valida alcance dos itens por BFS. */
 
 const BUILT = {}; Object.keys(WORLD_DEFS).forEach((k) => (BUILT[k] = buildWorld(k)));
+const FLAVOR = { office: 'office', rpg: 'rpg' }; // tema -> estilo de conteúdo (trabalho ou fantasia)
 const SCENES = [['A1', 'A2', 'B1'], ['B2', 'C1']];
 const sceneOfLv = (lv) => (LV.indexOf(lv) >= 3 ? 1 : 0);
 const mapKey = (theme, lv) => theme + (sceneOfLv(lv) ? '2' : '');
@@ -100,7 +101,7 @@ function itemText(sel, lv, r) {
 function genFetch(theme, lv, k) {
   const key = mapKey(theme, lv), r = rngFor(`f|${key}|${lv}|${k}`), zp = ZONE_POOL[key];
   const zones = Object.keys(zp), z = zones[Math.floor(r() * zones.length)], pool = POOLS[zp[z]];
-  const free = pickN(freeTiles(key, z), 40, r); if (free.length < 8) return null;
+  let free = pickN(freeTiles(key, z), 40, r); if (free.length < 10) free = pickN(freeTiles(key), 40, r); if (free.length < 8) return null;
   const nTypes = { A1: 1 + (k % 2), A2: 2 + (k % 2), B1: 3, B2: 3, C1: 3 + (k % 2) }[lv];
   const chosen = pickN(pool, nTypes + 3, r), wants = chosen.slice(0, nTypes);
   const sel = wants.map((it) => ({ it, n: !it[3] && !it[4] && lv !== 'A1' && r() < .4 ? 2 : 1 }));
@@ -152,7 +153,7 @@ function genBattle(theme, lv, k, existingN) {
   const key = mapKey(theme, lv), r = rngFor(`b|${key}|${lv}|${k}`), list = ENEMIES[theme][lv], e = list[(existingN + k) % list.length];
   const pos = placeEnemy(key, r); if (!pos) return null;
   const hp = 3 + (LV.indexOf(lv) >= 2 ? 1 : 0) + (lv === 'C1' ? 1 : 0);
-  return { id: `g_${key}_${lv}_b${k}`, world: theme, lv, type: 'battle', title: `${e[0]} à vista`, en: theme === 'office' ? `A ${e[2]} is attacking the system. Stop it!` : `A ${e[2]} blocks your way. Defeat it!`, pt: `Derrote o inimigo: ${e[0]}.`, enemy: { em: e[1], name: e[0], en: e[2], x: pos[0], y: pos[1], hp } };
+  return { id: `g_${key}_${lv}_b${k}`, world: theme, lv, type: 'battle', title: `${e[0]} à vista`, en: FLAVOR[theme] === 'office' ? `A ${e[2]} is attacking the system. Stop it!` : `A ${e[2]} blocks your way. Defeat it!`, pt: `Derrote o inimigo: ${e[0]}.`, enemy: { em: e[1], name: e[0], en: e[2], x: pos[0], y: pos[1], hp } };
 }
 
 /* ---------- tarefas de vocabulário do tema (dependem do tema escolhido) ---------- */
@@ -161,7 +162,7 @@ function genWords(themeId, th) {
   if (!th || !th.words) return;
   const clean = (w) => w[1] && w[1].length <= 16 && !w[0].includes(' ');
   const seen = new Set(), all = th.words.filter((w) => clean(w) && !seen.has(w[0]) && seen.add(w[0])).map(([en, pt, lv]) => ({ en, pt, lv: lv || 'A1' }));
-  ['office', 'rpg'].forEach((theme) => LV.forEach((lv, li) => {
+  Object.keys(WORLD_DEFS).filter((k) => !k.endsWith('2')).forEach((theme) => LV.forEach((lv, li) => {
     const rank = (w) => Math.abs(LV.indexOf(w.lv) - li) + (LV.indexOf(w.lv) > li ? .5 : 0);
     const ranked = all.slice().sort((a, b) => rank(a) - rank(b));
     const usedW = new Set();
@@ -185,9 +186,9 @@ function sortTasks() {
 }
 
 /* ---------- preenche até 15 por nível e tema (sem contar as de vocabulário, que são 3 extras por nível) ---------- */
-(function fill() {
+function fillThemes(themes) {
   const QUOTA = { battle: 3, goto: 2, search: 3, fetch: 3 };
-  ['office', 'rpg'].forEach((theme) => LV.forEach((lv) => {
+  themes.forEach((theme) => LV.forEach((lv) => {
     const have = (ty) => ALL_TASKS.filter((t) => t.world === theme && t.lv === lv && t.type === ty && t.sub !== 'words').length;
     const total = () => ALL_TASKS.filter((t) => t.world === theme && t.lv === lv && t.sub !== 'words').length;
     const counters = { battle: have('battle'), goto: have('goto'), search: have('search'), fetch: have('fetch') };
@@ -200,7 +201,9 @@ function sortTasks() {
     }
   }));
   sortTasks();
-})();
+}
+fillThemes(['office', 'rpg']);
+const fillTheme = (t) => fillThemes([t]);
 
 /* ---------- escritório: perguntas de batalha ---------- */
 const OB = (q, a, b, c, why) => [q, a, b, c, why];

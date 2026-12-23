@@ -634,4 +634,4 @@ function viewSettings() {
   $('#reset').onclick = () => { if (confirm('Apagar TODO o progresso? Isso não pode ser desfeito.')) { S = structuredClone(DEFAULTS); save(); go('home'); } };
 }
 
-go('home');
+go(['home', 'lessons', 'chat', 'games', 'review', 'progress', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');

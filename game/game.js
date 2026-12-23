@@ -238,7 +238,7 @@ function renderBoard() {
   lvls.forEach((lv) => {
     const li = LV.indexOf(lv), ts = ALL_TASKS.filter((t) => t.world === theme && t.lv === lv); if (!ts.length) return;
     const locked = li > cur, d = ts.filter((t) => P.done[t.id]).length;
-    html += `<details ${li === cur ? 'open' : ''}><summary class="lvh ${li === cur ? 'cur' : locked ? 'lock' : ''}"><span class="tag">${lv}</span>${LV_INFO[lv]} · ${d}/${ts.length}${li === cur ? ' · <span style="color:var(--pri-d)">seu nível</span>' : locked ? ' 🔒' : ''}</summary><div class="cards">`;
+    html += `<details ${li === cur ? 'open' : ''}><summary class="lvh ${li === cur ? 'cur' : locked ? 'lock' : ''}"><span class="tag">${lv}</span>${LV_INFO[lv]} · ${d}/${ts.length}${li === cur ? ' · <span style="color:var(--primary-d)">seu nível</span>' : locked ? ' 🔒' : ''}</summary><div class="cards">`;
     ts.forEach((t) => {
       const [ic, ty] = TYPE_INFO[t.sub || t.type]; const isAct = R && R.task.id === t.id;
       const where = t.type === 'talk' ? `📍 ${NPCS[t.npc].name} · ${zoneName(NPCS[t.npc].w, NPCS[t.npc].x, NPCS[t.npc].y)}` : t.type === 'battle' ? `📍 ${t.enemy.name} · ${zoneName(mapOf(t), t.enemy.x, t.enemy.y) || 'estrada'}` : '';
@@ -284,7 +284,7 @@ function renderTalk() {
   renderGoals();
 }
 function renderGoals() {
-  $('#goals').innerHTML = '<b style="font-size:.76rem;color:var(--mut)">OBJETIVOS</b>' + D.q.goalsPt.map((g, i) => { const d = D.mode === 'guided' ? D.step > i : D.reached.has(i); return `<div class="g ${d ? 'done' : ''}">${d ? '✅' : '⬜'} ${esc(g)}</div>`; }).join('');
+  $('#goals').innerHTML = '<b style="font-size:.76rem;color:var(--muted)">OBJETIVOS</b>' + D.q.goalsPt.map((g, i) => { const d = D.mode === 'guided' ? D.step > i : D.reached.has(i); return `<div class="g ${d ? 'done' : ''}">${d ? '✅' : '⬜'} ${esc(g)}</div>`; }).join('');
 }
 function guidedStep() {
   const s = D.q.script[D.step]; if (!s) return talkWin();
@@ -327,7 +327,7 @@ async function aiTurn(userText) {
   D.busy = false; setCtrl(false);
 }
 function aiStart() {
-  $('#ctrl').innerHTML = `<div class="hint">💬 Escreva em inglês (ou use o microfone 🎤). <a href="#" id="hint" style="color:var(--blue)">Preciso de uma dica</a></div>
+  $('#ctrl').innerHTML = `<div class="hint">💬 Escreva em inglês (ou use o microfone 🎤). <a href="#" id="hint" style="color:var(--primary)">Preciso de uma dica</a></div>
     <div class="row"><input id="inp" autocomplete="off" placeholder="Type your answer…"><button class="btn" id="mic">🎤</button><button class="btn pri" id="send">Enviar</button></div>`;
   const send = () => { const v = $('#inp').value.trim(); if (!v || D.busy) return; $('#inp').value = ''; add('me', esc(v)); aiTurn(v); };
   $('#send').onclick = send; $('#inp').onkeydown = (e) => { if (e.key === 'Enter') send(); };
@@ -341,7 +341,7 @@ function talkWin() {
   if (!D || D.done) return; D.done = true;
   const pts = Math.max(40, 100 - D.mistakes * 12), res = completeTask(D.id, pts);
   $('#ctrl').innerHTML = `<div class="win"><div style="font-size:2.4rem">🏆</div><h2>Missão cumprida!</h2><p>${res.first ? `+${pts} XP` : 'Repetida (XP não soma de novo)'} · erros: ${D.mistakes}</p>
-    ${res.after > res.before ? `<p style="color:#d99a00;font-weight:800">⬆️ Nível ${res.after} (${LV[res.after - 1]})! Novas tarefas liberadas.</p>` : ''}<button class="btn pri" id="ok">Continuar</button></div>`;
+    ${res.after > res.before ? `<p style="color:var(--warn);font-weight:800">⬆️ Nível ${res.after} (${LV[res.after - 1]})! Novas tarefas liberadas.</p>` : ''}<button class="btn pri" id="ok">Continuar</button></div>`;
   $('#ok').onclick = closeBox; renderGoals();
 }
 
@@ -362,7 +362,7 @@ function renderBattle() {
 }
 function updBars() { $('#hearts').textContent = '❤️'.repeat(B.hearts) + '🖤'.repeat(3 - B.hearts); $('#foehp').style.width = (B.hp / B.max * 100) + '%'; }
 function pickQ(kind) {
-  const arr = BATTLE[(B.t.world === 'office' ? 'office' : '') + B.t.lv][kind]; if (B.used[kind].length >= arr.length) B.used[kind] = [];
+  const arr = BATTLE[(FLAVOR[B.t.world] === 'office' ? 'office' : '') + B.t.lv][kind]; if (B.used[kind].length >= arr.length) B.used[kind] = [];
   let i; do { i = Math.floor(Math.random() * arr.length); } while (B.used[kind].includes(i)); B.used[kind].push(i);
   const [q0, ok, w1, w2, why] = arr[i], en = B.t.enemy.en, q = en ? q0.replace(/^The [A-Za-z ]+? says/, 'The ' + en + ' says') : q0; return { q, why, opts: shuffle([{ t: ok, ok: 1 }, { t: w1 }, { t: w2 }]) };
 }
@@ -400,7 +400,7 @@ function battleEnd(win) {
   if (win) {
     const pts = Math.max(40, 90 + LV.indexOf(B.t.lv) * 10 - B.mistakes * 8), id = B.t.id, mist = B.mistakes, res = completeTask(id, pts);
     $('#ctrl').innerHTML = `<div class="win"><div style="font-size:2.6rem">🏆</div><h2>Vitória!</h2><p>${res.first ? `+${pts} XP` : 'Repetida'} · erros: ${mist}</p>
-      ${res.after > res.before ? `<p style="color:#d99a00;font-weight:800">⬆️ Nível ${res.after} (${LV[res.after - 1]})! Novas tarefas liberadas.</p>` : ''}<button class="btn pri" id="ok">Continuar</button></div>`;
+      ${res.after > res.before ? `<p style="color:var(--warn);font-weight:800">⬆️ Nível ${res.after} (${LV[res.after - 1]})! Novas tarefas liberadas.</p>` : ''}<button class="btn pri" id="ok">Continuar</button></div>`;
     $('#ok').onclick = closeBox;
   } else {
     $('#ctrl').innerHTML = `<div class="win"><div style="font-size:2.6rem">😵</div><h2 style="color:#b32020">Você foi derrotado</h2><p>Revise os erros e tente de novo!</p><div class="row" style="justify-content:center"><button class="btn pri" id="again">Tentar de novo</button><button class="btn" id="ok">Sair</button></div></div>`;
@@ -416,10 +416,10 @@ function themeList() { return { ...VOCAB, ...Object.fromEntries((APP.themes || [
 let themeId = 'food';
 function applyThemeWords(id) {
   const ths = themeList(); themeId = ths[id] ? id : 'food'; genWords(themeId, ths[themeId]);
-  const sel = $('#gtheme'); if (sel) { sel.innerHTML = Object.entries(ths).map(([k, t]) => `<option value="${k}" ${k === themeId ? 'selected' : ''}>${t.emoji || ''} ${esc(t.name)}</option>`).join(''); sel.onchange = () => { R = null; renderBanner(); applyThemeWords(sel.value); renderAll(); }; }
 }
 function boot() {
+  try { loadScenarios().forEach(registerScenario); } catch (e) { console.warn('cenários salvos inválidos', e); }
   applyThemeWords(new URLSearchParams(location.search).get('theme') || 'food');
-  setView('office', maxUnlocked() >= 3 ? 1 : 0); requestAnimationFrame(loop);
+  setView('office', maxUnlocked() >= 3 ? 1 : 0); requestAnimationFrame(loop); initScnUI();
 }
 boot();

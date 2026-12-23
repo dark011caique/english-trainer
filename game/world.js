@@ -109,7 +109,7 @@ function renderLayer(wb) {
     if (z.label === false) return;
     c.font = 'bold 10px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
     const tw = c.measureText(z.en.toUpperCase()).width + 10;
-    if (wb.def.kind === 'office') { c.fillStyle = 'rgba(20,24,50,.55)'; c.fillRect(z.x * T + 4, (z.y + z.h) * T - 18, tw, 14); c.fillStyle = '#fff'; c.fillText(z.en.toUpperCase(), z.x * T + 9, (z.y + z.h) * T - 15); }
+    if (wb.def.kind === 'office') { c.fillStyle = 'rgba(20,24,50,.55)'; const lx = z.x * T + z.w * T / 2 - tw / 2; c.fillRect(lx, (z.y + z.h) * T - 18, tw, 14); c.fillStyle = '#fff'; c.fillText(z.en.toUpperCase(), lx + 5, (z.y + z.h) * T - 15); }
     else { c.fillStyle = 'rgba(40,25,10,.7)'; c.fillRect(z.x * T + 4, z.y * T + 4, tw, 15); c.fillStyle = '#ffe9b3'; c.fillText(z.en.toUpperCase(), z.x * T + 9, z.y * T + 7); }
   });
   return cv;
