@@ -1,16 +1,17 @@
 'use strict';
 /* NPCs, tarefas (todos os tipos) e perguntas de batalha. */
 const LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
-const NEED = { A1: 4, A2: 2, B1: 2, B2: 2, C1: 1 }; // tarefas concluídas para liberar o próximo nível
+const NEED = { A1: 8, A2: 8, B1: 8, B2: 8, C1: 8 }; // tarefas concluídas (de 15) para liberar o próximo nível
 const LV_INFO = { A1: 'Iniciante', A2: 'Básico', B1: 'Intermediário', B2: 'Intermediário avançado', C1: 'Avançado' };
 
 const NPCS = {
   rita: { w: 'office', x: 3, y: 2, name: 'Rita', em: '💁‍♀️' }, tom: { w: 'office', x: 6, y: 9, name: 'Tom', em: '🧑‍💻' },
   sam: { w: 'office', x: 19, y: 10, name: 'Sam', em: '🧑‍🔧' }, carter: { w: 'office', x: 20, y: 4, name: 'Ms. Carter', em: '👩‍💼' },
-  lee: { w: 'office', x: 12, y: 9, name: 'Mr. Lee', em: '🧑‍💼' }, hayes: { w: 'office', x: 7, y: 10, name: 'Dir. Hayes', em: '🕴️' },
+  lee: { w: 'office2', x: 13, y: 9, name: 'Mr. Lee', em: '🧑‍💼' }, hayes: { w: 'office2', x: 14, y: 10, name: 'Dir. Hayes', em: '🕴️' },
   baker: { w: 'rpg', x: 4, y: 3, name: 'Tom (padeiro)', em: '🧑‍🍳' }, inn: { w: 'rpg', x: 18, y: 11, name: 'Marta', em: '👩‍🌾' },
   guild: { w: 'rpg', x: 15, y: 7, name: 'Brenna', em: '🧙‍♀️' }, guard: { w: 'rpg', x: 18, y: 4, name: 'Gareth', em: '💂' },
   king: { w: 'rpg', x: 21, y: 4, name: 'Rei Alaric', em: '🤴' },
+  guard2: { w: 'rpg2', x: 8, y: 9, name: 'Gareth', em: '💂' }, king2: { w: 'rpg2', x: 12, y: 3, name: 'Rei Alaric', em: '🤴' },
 };
 
 const fetchT = (id, world, lv, title, en, pt, want, items, xp) => ({ id, world, lv, type: 'fetch', title, en, pt, want, items, xp });
@@ -37,12 +38,6 @@ const EXTRA = [
   // B1
   { id: 'os3', world: 'office', lv: 'B1', type: 'search', title: 'Pistas com preposições', en: 'The USB drive is next to the printer. The report is on the meeting table. The keys are behind the plant in the reception.', pt: 'O pen drive está ao lado da impressora. O relatório está na mesa de reunião. As chaves estão atrás da planta na recepção.', showSpots: false, want: ['USB drive', 'report', 'keys'],
     spots: [sp('USB drive', '💾', 13, 10), sp('report', '📄', 19, 2), sp('keys', '🔑', 7, 1), sp('paper clip', '📎', 1, 1), sp('pen', '🖊️', 3, 1), sp('mug', '☕', 12, 1), sp('battery', '🔋', 17, 5), sp('headphones', '🎧', 2, 11)] },
-  // B2
-  { id: 'os4', world: 'office', lv: 'B2', type: 'search', title: 'Pistas na voz passiva', en: 'The contract was left in the room where the servers are kept. The badge was dropped next to the coffee machine. The laptop was lent to the colleague whose desk is closest to the printer.', pt: 'O contrato foi deixado na sala dos servidores. O crachá caiu ao lado da máquina de café. O notebook foi emprestado ao colega cuja mesa fica mais perto da impressora.', showSpots: false, want: ['contract', 'badge', 'laptop'],
-    spots: [sp('contract', '📑', 18, 9), sp('badge', '🪪', 12, 2), sp('laptop', '💻', 12, 10), sp('charger', '🔌', 5, 10), sp('notes', '🗒️', 21, 10), sp('tablet', '📱', 3, 3)] },
-  // C1
-  { id: 'os5', world: 'office', lv: 'C1', type: 'search', title: 'Pistas com inferência', en: 'Unless I am mistaken, the investor deck was last seen wherever presentations are usually given; the keycard, should it still exist, ought to be where visitors are meant to wait; and the NDA, I gather, is lying in the one room no outsider is supposed to enter.', pt: 'Se não me engano, a apresentação para investidores foi vista pela última vez onde se fazem apresentações; o cartão de acesso, se ainda existir, deve estar onde os visitantes esperam; e o NDA, pelo que entendi, está na única sala em que estranhos não podem entrar.', showSpots: false, want: ['investor deck', 'keycard', 'NDA'],
-    spots: [sp('investor deck', '📊', 22, 1), sp('keycard', '💳', 3, 4), sp('NDA', '📜', 21, 10), sp('cup', '🥤', 9, 3), sp('lotion', '🧴', 5, 12), sp('bell', '🔔', 1, 5)] },
 
   /* ================= RPG ================= */
   // A1
@@ -62,10 +57,6 @@ const EXTRA = [
   { id: 'rs3', world: 'rpg', lv: 'B1', type: 'search', title: 'Pistas com preposições', en: 'The ring is next to the fountain. The letter is between the market stalls. The key is in front of the inn.', pt: 'O anel está ao lado da fonte. A carta está entre as barracas do mercado. A chave está na frente da estalagem.', showSpots: false, want: ['ring', 'letter', 'key'],
     spots: [sp('ring', '💍', 11, 6), sp('letter', '✉️', 4, 2), sp('key', '🔑', 19, 11), sp('boot', '🥾', 7, 6), sp('coin', '🪙', 21, 7), sp('hammer', '🔨', 9, 12), sp('mushroom', '🍄', 5, 11)] },
   { id: 'rb3', world: 'rpg', lv: 'B1', type: 'battle', title: 'O troll da floresta', en: 'A troll blocks the forest path. Defeat it!', pt: 'Um troll bloqueia a trilha da floresta. Derrote-o!', enemy: { em: '🧌', name: 'Troll', x: 8, y: 12, hp: 4 } },
-  // B2
-  { id: 'rb4', world: 'rpg', lv: 'B2', type: 'battle', title: 'O capitão dos bandidos', en: 'The bandit captain is waiting near the inn.', pt: 'O capitão dos bandidos espera perto da estalagem.', enemy: { em: '🥷', name: 'Capitão bandido', x: 15, y: 12, hp: 4 } },
-  // C1
-  { id: 'rb5', world: 'rpg', lv: 'C1', type: 'battle', title: 'O grande dragão', en: 'The dragon guards the south. Face it, if you dare.', pt: 'O dragão guarda o sul. Enfrente-o, se tiver coragem.', enemy: { em: '🐉', name: 'Dragão', x: 21, y: 12, hp: 5 } },
 ];
 
 /** Todas as tarefas: conversas (derivadas de QUESTS) + EXTRA. */
@@ -78,7 +69,7 @@ const ALL_TASKS = (() => {
   const order = { talk: 0, fetch: 1, goto: 2, search: 3, battle: 4 };
   return list.sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv) || order[a.type] - order[b.type]);
 })();
-const TYPE_INFO = { talk: ['💬', 'Conversa'], fetch: ['🧺', 'Pegar'], goto: ['🧭', 'Ir até'], search: ['🔍', 'Procurar'], battle: ['⚔️', 'Batalha'] };
+const TYPE_INFO = { words: ['📚', 'Vocabulário do tema'], talk: ['💬', 'Conversa'], fetch: ['🧺', 'Pegar'], goto: ['🧭', 'Ir até'], search: ['🔍', 'Procurar'], battle: ['⚔️', 'Batalha'] };
 
 /* ---------- Batalha: [pergunta, certa, errada1, errada2, explicação] ---------- */
 const BATTLE = {

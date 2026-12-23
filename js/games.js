@@ -57,15 +57,22 @@ function viewGames() {
       <div class="card"><div style="font-size:2rem">⚡</div><b>Quiz relâmpago</b><p class="sub">60 segundos, 3 vidas. Traduza, escolha e ouça. Combos dão bônus!</p><button class="btn" data-g="quiz">Jogar</button></div>
       <div class="card"><div style="font-size:2rem">🃏</div><b>Jogo da memória</b><p class="sub">Combine cada palavra em inglês com a tradução. Ouça a pronúncia ao virar.</p><button class="btn" data-g="mem">Jogar</button></div>
       <div class="card"><div style="font-size:2rem">🔤</div><b>Palavra embaralhada</b><p class="sub">Desembaralhe as letras e escreva a palavra certa.</p><button class="btn" data-g="scr">Jogar</button></div>
+      <div class="card"><div style="font-size:2rem">🗡️</div><b>Aventura 2D</b><p class="sub">Missões em inglês num escritório e num reino: pegue itens, procure objetos, converse e lute. Usa o <b>tema</b> e o <b>nível</b> escolhidos aqui.</p><button class="btn" data-g="adv">Jogar</button></div>
     </div>`;
   $('#theme').onchange = (e) => (gameTheme = e.target.value);
-  main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => ({ ws: gWordSearch, quiz: gQuiz, mem: gMemory, scr: gScramble }[b.dataset.g])()));
+  main.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => ({ ws: gWordSearch, quiz: gQuiz, mem: gMemory, scr: gScramble, adv: gAdventure }[b.dataset.g])()));
   $('#aib').onclick = async () => {
     const t = $('#ait').value.trim(); if (!t) return;
     if (!AI.ready) return ($('#aist').textContent = '⚠️ Configure sua chave da API em Config para criar temas com IA.');
     $('#aist').textContent = '✨ Gerando palavras…'; $('#aib').disabled = true;
     try { const th = await aiWords(t); gameTheme = th.id; viewGames(); } catch (e) { $('#aist').textContent = '⚠️ ' + e.message; $('#aib').disabled = false; }
   };
+}
+
+/* ---------- Aventura 2D: abre o jogo com o tema e o nível já escolhidos no app ---------- */
+function gAdventure() {
+  save(); // garante que temas gerados por IA e o nível estão no armazenamento que o jogo lê
+  location.href = `game/index.html?theme=${encodeURIComponent(gameTheme)}&level=${encodeURIComponent(S.level)}`;
 }
 
 /* ---------- Caça-palavras ---------- */

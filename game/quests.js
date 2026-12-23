@@ -184,7 +184,7 @@ const QUESTS = {
     ],
   },
   r4: {
-    world: 'rpg', lv: 'B2', npc: 'guard', title: 'Convencer o guarda do portão',
+    world: 'rpg', lv: 'B2', npc: 'guard2', title: 'Convencer o guarda do portão',
     role: 'Gareth, a stubborn but fair gate guard',
     scene: 'The castle gate closes at sunset. The learner carries an urgent message for the king and must persuade the guard to let them in at night.',
     goals: ['Explain the urgency using a passive modal (must be delivered)', 'Acknowledge his position and use a second conditional (if I were in your position)', 'Politely ask him to ask his captain for an exception (Would you mind…?)'],
@@ -206,7 +206,7 @@ const QUESTS = {
     ],
   },
   r5: {
-    world: 'rpg', lv: 'C1', npc: 'king', title: 'Diplomacia com o rei',
+    world: 'rpg', lv: 'C1', npc: 'king2', title: 'Diplomacia com o rei',
     role: 'King Alaric, a wary monarch who values eloquence and sincerity',
     scene: 'After a long war, the learner is an ambassador proposing a peace treaty and open trade routes to a suspicious king.',
     goals: ['Open diplomatically and acknowledge his reservations (nuanced register)', 'Propose terms with a formal conditional (Should you agree…, we would…)', 'Close by securing a commitment without pressuring (Might I suggest…)'],

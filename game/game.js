@@ -11,7 +11,10 @@ const taskById = (id) => ALL_TASKS.find((t) => t.id === id);
 let P = (() => { try { return Object.assign({ xp: 0, done: {} }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return { xp: 0, done: {} }; } })();
 const saveP = () => localStorage.setItem(KEY, JSON.stringify(P));
 const doneCount = (lv) => ALL_TASKS.filter((t) => t.lv === lv && P.done[t.id]).length;
-function maxUnlocked() { let u = 0; while (u < 4 && doneCount(LV[u]) >= NEED[LV[u]]) u++; return u; }
+/** Configuração do app principal: o nível escolhido lá já libera as tarefas até ele. */
+const APP = (() => { try { return JSON.parse(localStorage.getItem('englishTrainer.v1')) || {}; } catch { return {}; } })();
+const APP_LV = Math.max(0, LV.indexOf(new URLSearchParams(location.search).get('level') || APP.level));
+function maxUnlocked() { let u = 0; while (u < 4 && doneCount(LV[u]) >= NEED[LV[u]]) u++; return Math.max(u, APP_LV); }
 const charLevel = () => maxUnlocked() + 1;
 const isUnlocked = (t) => LV.indexOf(t.lv) <= maxUnlocked();
 
@@ -25,19 +28,18 @@ function completeTask(id, pts) {
 }
 
 /* ---------- estado do mundo ---------- */
-const BUILT = {}; Object.keys(WORLD_DEFS).forEach((k) => (BUILT[k] = buildWorld(k)));
-let world = 'office';
+let theme = 'office', scene = 0, world = 'office'; // theme = escritório/reino; scene = fase (0: A1–B1, 1: B2–C1); world = chave do mapa
 const player = { x: 0, y: 0, dir: 'down', walk: 0, moving: false };
 const keys = {};
 let near = null, inDialog = false, R = null; // R = tarefa ativa em andamento
 const WB = () => BUILT[world];
 
-function setWorld(w) {
-  world = w; const s = BUILT[w].spawn; player.x = s[0] * T; player.y = s[1] * T;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.w === w));
-  if (R && R.task.world !== w) { R = null; renderBanner(); }
+function setView(th, sc) {
+  theme = th; scene = sc; world = th + (sc ? '2' : ''); const s = BUILT[world].spawn; player.x = s[0] * T; player.y = s[1] * T;
+  if (R && mapOf(R.task) !== world) { R = null; renderBanner(); }
   renderAll();
 }
+const setWorld = (w) => setView(w.replace('2', ''), w.endsWith('2') ? 1 : 0);
 const solidAt = (px, py) => {
   const tx = Math.floor(px / T), ty = Math.floor(py / T);
   if (tx < 0 || ty < 0 || tx >= W || ty >= H) return true;
@@ -45,7 +47,7 @@ const solidAt = (px, py) => {
   return Object.values(NPCS).some((n) => n.w === world && n.x === tx && n.y === ty) || enemies().some((e) => e.x === tx && e.y === ty);
 };
 const blocked = (x, y) => [[x + 8, y + 14], [x + T - 9, y + 14], [x + 8, y + T - 3], [x + T - 9, y + T - 3]].some(([a, b]) => solidAt(a, b));
-const enemies = () => ALL_TASKS.filter((t) => t.type === 'battle' && t.world === world && !P.done[t.id]).map((t) => ({ ...t.enemy, task: t }));
+const enemies = () => ALL_TASKS.filter((t) => t.type === 'battle' && mapOf(t) === world && !P.done[t.id]).map((t) => ({ ...t.enemy, task: t }));
 const zoneAtPx = (px, py) => WB().zoneOf[Math.min(H - 1, Math.max(0, Math.floor(py / T)))][Math.min(W - 1, Math.max(0, Math.floor(px / T)))];
 const zoneName = (key, x, y) => { const id = BUILT[key].zoneOf[y]?.[x]; const z = WORLD_DEFS[key].zones.find((q) => q.id === id); return z ? z.en : ''; };
 
@@ -55,15 +57,18 @@ function draw(now) {
   const wb = WB();
   ctx.drawImage(wb.layer, 0, 0);
   // destaque da zona do "ir até"
-  if (R && R.task.type === 'goto' && R.task.world === world) {
+  if (R && R.task.type === 'goto' && mapOf(R.task) === world) {
     const z = wb.def.zones.find((q) => q.id === R.task.steps[R.step].zone);
     if (z) { ctx.strokeStyle = `rgba(28,176,246,${.55 + Math.sin(now / 250) * .35})`; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.strokeRect(z.x * T + 2, z.y * T + 2, z.w * T - 4, z.h * T - 4); ctx.setLineDash([]); }
   }
   const list = [];
   wb.props.forEach((p) => list.push({ y: (p.y + p.h) * T, f: () => drawProp(ctx, p, now) }));
   // itens / pontos de busca da tarefa ativa
-  if (R && R.task.world === world) {
-    if (R.task.type === 'fetch') R.task.items.forEach((i, k) => { if (R.got.has(k)) return; list.push({ y: i.y * T + 40, f: () => { shadow(ctx, i.x * T + 16, i.y * T + 28, 9, 3); emojiAt(ctx, i.em, i.x * T + 16, i.y * T + 16 + Math.sin(now / 250 + k) * 2.5, 24); } }); });
+  if (R && mapOf(R.task) === world) {
+    if (R.task.type === 'fetch') R.task.items.forEach((i, k) => { if (R.got.has(k)) return; list.push({ y: i.y * T + 40, f: () => {
+      const by = i.y * T + 16 + Math.sin(now / 250 + k) * 2.5;
+      if (i.tag) { ctx.font = 'bold 10px system-ui,sans-serif'; const w = Math.max(30, ctx.measureText(i.tag).width + 12); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1cb0f6'; ctx.lineWidth = 2; rr(ctx, i.x * T + 16 - w / 2, by - 9, w, 18, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#25506b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i.tag, i.x * T + 16, by + 1); return; }
+      shadow(ctx, i.x * T + 16, i.y * T + 28, 9, 3); emojiAt(ctx, i.em, i.x * T + 16, by, 24); } }); });
     if (R.task.type === 'search' && R.task.showSpots) R.task.spots.forEach((s, k) => { if (R.searched.has(k)) return; list.push({ y: s.y * T + 40, f: () => { ctx.globalAlpha = .6 + Math.sin(now / 220 + k * 2) * .4; emojiAt(ctx, '✨', s.x * T + 16, s.y * T + 14, 20); ctx.globalAlpha = 1; } }); });
   }
   // inimigos
@@ -127,7 +132,7 @@ function nearest() {
   const test = (c) => { const d = Math.hypot(px - c.x, py - c.y); if (d < bd) { bd = d; best = c; } };
   Object.entries(NPCS).filter(([, n]) => n.w === world).forEach(([id, n]) => test({ k: 'npc', id, x: n.x * T + 16, y: n.y * T + 18 }));
   enemies().forEach((e) => test({ k: 'enemy', id: e.task.id, x: e.x * T + 16, y: e.y * T + 18 }));
-  if (R && R.task.world === world) {
+  if (R && mapOf(R.task) === world) {
     if (R.task.type === 'fetch') R.task.items.forEach((i, k) => { if (!R.got.has(k)) test({ k: 'item', id: k, x: i.x * T + 16, y: i.y * T + 18 }); });
     if (R.task.type === 'search') R.task.spots.forEach((s, k) => { if (!R.searched.has(k)) test({ k: 'spot', id: k, x: s.x * T + 16, y: s.y * T + 18 }); });
   }
@@ -146,8 +151,8 @@ function updatePrompt() {
 /* ---------- tarefas ativas ---------- */
 function startTask(id) {
   const t = taskById(id); if (!t || !isUnlocked(t)) return;
-  if (t.world !== world) setWorld(t.world);
-  R = { task: t, step: 0, got: new Set(), searched: new Set(), found: [], counts: {} };
+  if (mapOf(t) !== world) setView(t.world, sceneOfLv(t.lv));
+  R ={ task: t, step: 0, got: new Set(), searched: new Set(), found: [], counts: {} };
   renderBanner(); renderBoard(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function reqText() {
@@ -162,8 +167,8 @@ function renderBanner() {
   if (!R) { b.style.display = 'none'; return; }
   const t = R.task;
   b.style.display = 'flex'; b.classList.remove('showpt');
-  b.innerHTML = `<div style="font-size:1.6rem">${TYPE_INFO[t.type][0]}</div><div class="tx"><div class="en">${esc(t.en)}</div><div class="pt">${esc(t.pt)}</div></div>
-    <span class="prog">${esc(reqText() || TYPE_INFO[t.type][1])}</span><button class="btn sm" id="bpt">PT</button><button class="btn sm" id="bx">✕</button>`;
+  b.innerHTML = `<div style="font-size:1.6rem">${TYPE_INFO[t.sub || t.type][0]}</div><div class="tx"><div class="en">${esc(t.en)}</div><div class="pt">${esc(t.pt)}</div></div>
+    <span class="prog">${esc(reqText() || TYPE_INFO[t.sub || t.type][1])}</span><button class="btn sm" id="bpt">PT</button><button class="btn sm" id="bx">✕</button>`;
   $('#bpt').onclick = () => b.classList.toggle('showpt'); $('#bx').onclick = () => { R = null; renderBanner(); renderBoard(); };
 }
 let toastT;
@@ -173,7 +178,7 @@ function announceDone(res, pts, title) {
   toast(`🏆 ${esc(title)} concluída! ${res.first ? '+' + pts + ' XP' : ''}${up}`, 'ok');
 }
 function tickTask() {
-  if (!R || R.task.type !== 'goto' || R.task.world !== world) return;
+  if (!R || R.task.type !== 'goto' || mapOf(R.task) !== world) return;
   const st = R.task.steps[R.step];
   if (zoneAtPx(player.x + 16, player.y + 24) === st.zone) {
     toast(`✅ You are in ${st.say}.`, 'ok'); R.step++;
@@ -189,9 +194,9 @@ function act() {
   if (near.k === 'item') {
     const it = R.task.items[near.id], need = R.task.want[it.en];
     if (need && (R.counts[it.en] || 0) < need) {
-      R.got.add(near.id); R.counts[it.en] = (R.counts[it.en] || 0) + 1; toast(`✅ ${it.em} Got it: <b>${esc(it.en)}</b>`, 'ok'); renderBanner();
+      R.got.add(near.id); R.counts[it.en] = (R.counts[it.en] || 0) + 1; toast(it.tag ? `✅ "${esc(it.tag)}" = <b>${esc(it.en)}</b>` : `✅ ${it.em} Got it: <b>${esc(it.en)}</b>`, 'ok'); renderBanner();
       if (Object.entries(R.task.want).every(([k, n]) => (R.counts[k] || 0) >= n)) { const t = R.task, pts = 50 + LV.indexOf(t.lv) * 10; const res = completeTask(t.id, pts); setTimeout(() => announceDone(res, pts, t.title), 1000); }
-    } else toast(`${it.em} That is <b>${esc(it.en)}</b>.<br>We don't need it. 🙅`, 'no');
+    } else toast(it.tag ? `🏷️ "${esc(it.tag)}" means <b>${esc(it.en)}</b>.<br>That is not one of the words. 🙅` : `${it.em} That is <b>${esc(it.en)}</b>.<br>We don't need it. 🙅`, 'no');
   } else if (near.k === 'spot') {
     const s = R.task.spots[near.id]; R.searched.add(near.id);
     if (R.task.want.includes(s.en)) {
@@ -217,35 +222,42 @@ $('#talk').onclick = act; $('#prompt').onclick = act;
 
 /* ---------- topo e painel de quadros ---------- */
 function renderTabs() {
-  $('#tabs').innerHTML = Object.entries(WORLD_DEFS).map(([k, w]) => `<button class="btn ${k === world ? 'on' : ''}" data-w="${k}">${w.name}</button>`).join('');
-  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setWorld(b.dataset.w)));
+  const un2 = maxUnlocked() >= 3;
+  $('#tabs').innerHTML = Object.entries(WORLD_DEFS).filter(([k]) => !k.endsWith('2')).map(([k, w]) => `<button class="btn ${k === theme ? 'on' : ''}" data-th="${k}">${w.name}</button>`).join('') +
+    `<span style="width:8px"></span><button class="btn ${scene === 0 ? 'on' : ''}" data-sc="0">Fase 1 · A1–B1</button><button class="btn ${scene === 1 ? 'on' : ''}" data-sc="1" ${un2 ? '' : 'disabled title="Complete o B1 para liberar"'}>${un2 ? '' : '🔒 '}Fase 2 · B2–C1</button>`;
+  document.querySelectorAll('#tabs [data-th]').forEach((b) => (b.onclick = () => setView(b.dataset.th, scene)));
+  document.querySelectorAll('#tabs [data-sc]').forEach((b) => (b.onclick = () => !b.disabled && setView(theme, +b.dataset.sc)));
 }
 function renderTop() { const lv = charLevel(); $('#lvl').innerHTML = `Nv ${lv} · ${LV[lv - 1]} · ⭐ ${P.xp} XP`; }
 function renderBoard() {
-  const cur = maxUnlocked(), lvNow = LV[cur];
+  const cur = maxUnlocked(), lvNow = LV[cur], lvls = SCENES[scene];
   $('#board-t').textContent = `Tarefas — ${WORLD_DEFS[world].name}`;
   const need = NEED[lvNow], got = Math.min(need, doneCount(lvNow));
   $('#need').innerHTML = cur >= 4 && got >= need ? '🎉 Nível máximo!' : `Nível <b>${lvNow}</b>: ${got}/${need} tarefas para subir <span class="bar"><i style="width:${got / need * 100}%"></i></span>`;
   let html = '';
-  LV.forEach((lv, li) => {
-    const ts = ALL_TASKS.filter((t) => t.world === world && t.lv === lv); if (!ts.length) return;
-    const locked = li > cur; const d = ts.filter((t) => P.done[t.id]).length;
-    html += `<div class="lvh ${li === cur ? 'cur' : locked ? 'lock' : ''}"><span class="tag">${lv}</span>${LV_INFO[lv]} · ${d}/${ts.length}${li === cur ? ' · <span style="color:var(--pri-d)">seu nível</span>' : locked ? ' 🔒' : ''}</div><div class="cards">`;
+  lvls.forEach((lv) => {
+    const li = LV.indexOf(lv), ts = ALL_TASKS.filter((t) => t.world === theme && t.lv === lv); if (!ts.length) return;
+    const locked = li > cur, d = ts.filter((t) => P.done[t.id]).length;
+    html += `<details ${li === cur ? 'open' : ''}><summary class="lvh ${li === cur ? 'cur' : locked ? 'lock' : ''}"><span class="tag">${lv}</span>${LV_INFO[lv]} · ${d}/${ts.length}${li === cur ? ' · <span style="color:var(--pri-d)">seu nível</span>' : locked ? ' 🔒' : ''}</summary><div class="cards">`;
     ts.forEach((t) => {
-      const [ic, ty] = TYPE_INFO[t.type]; const isAct = R && R.task.id === t.id;
-      const where = t.type === 'talk' ? `📍 ${NPCS[t.npc].name} · ${zoneName(t.world, NPCS[t.npc].x, NPCS[t.npc].y)}` : t.type === 'battle' ? `📍 ${t.enemy.name} · ${zoneName(t.world, t.enemy.x, t.enemy.y) || 'estrada'}` : '';
+      const [ic, ty] = TYPE_INFO[t.sub || t.type]; const isAct = R && R.task.id === t.id;
+      const where = t.type === 'talk' ? `📍 ${NPCS[t.npc].name} · ${zoneName(NPCS[t.npc].w, NPCS[t.npc].x, NPCS[t.npc].y)}` : t.type === 'battle' ? `📍 ${t.enemy.name} · ${zoneName(mapOf(t), t.enemy.x, t.enemy.y) || 'estrada'}` : '';
       const btn = t.type === 'talk' || t.type === 'battle' ? (isAct ? '' : `<button class="btn sm" data-go="${t.id}" ${locked ? 'disabled' : ''}>📍 Marcar</button>`) : `<button class="btn sm pri" data-go="${t.id}" ${locked ? 'disabled' : ''}>${isAct ? '↻ Reiniciar' : '▶ Começar'}</button>`;
       html += `<div class="q ${P.done[t.id] ? 'done' : locked ? 'locked' : isAct ? 'act' : ''}" data-q="${t.id}"><div class="top"><span class="ic">${ic}</span><span class="ti">${esc(t.title)}</span><span>${P.done[t.id] ? '✅' : locked ? '🔒' : ''}</span></div>
         <div class="ty">${ty}</div><div class="en">${esc(t.en)}</div><div class="pt">${esc(t.pt)}</div><div class="where">${where}</div>
         <div class="row"><button class="btn sm" data-pt="${t.id}">👁️ PT</button>${locked ? '' : btn}</div></div>`;
     });
-    html += '</div>';
+    html += '</div></details>';
   });
   $('#board').innerHTML = html;
   document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => startTask(b.dataset.go)));
   document.querySelectorAll('[data-pt]').forEach((b) => (b.onclick = () => b.closest('.q').classList.toggle('showpt')));
 }
-function renderAll() { renderTabs(); renderTop(); renderBoard(); }
+let seen2 = maxUnlocked() >= 3;
+function renderAll() {
+  if (!inDialog && !seen2 && maxUnlocked() >= 3) { seen2 = true; setTimeout(() => { setView(theme, 1); toast('🚪 <b>Nova fase desbloqueada!</b><br>Você chegou ao B2: novo cenário.', 'ok'); }, 300); }
+  renderTabs(); renderTop(); renderBoard();
+}
 
 /* ---------- caixa inferior (conversa e batalha) ---------- */
 function say(text) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95; speechSynthesis.speak(u); } catch {} }
@@ -350,9 +362,9 @@ function renderBattle() {
 }
 function updBars() { $('#hearts').textContent = '❤️'.repeat(B.hearts) + '🖤'.repeat(3 - B.hearts); $('#foehp').style.width = (B.hp / B.max * 100) + '%'; }
 function pickQ(kind) {
-  const arr = BATTLE[B.t.lv][kind]; if (B.used[kind].length >= arr.length) B.used[kind] = [];
+  const arr = BATTLE[(B.t.world === 'office' ? 'office' : '') + B.t.lv][kind]; if (B.used[kind].length >= arr.length) B.used[kind] = [];
   let i; do { i = Math.floor(Math.random() * arr.length); } while (B.used[kind].includes(i)); B.used[kind].push(i);
-  const [q, ok, w1, w2, why] = arr[i]; return { q, why, opts: shuffle([{ t: ok, ok: 1 }, { t: w1 }, { t: w2 }]) };
+  const [q0, ok, w1, w2, why] = arr[i], en = B.t.enemy.en, q = en ? q0.replace(/^The [A-Za-z ]+? says/, 'The ' + en + ' says') : q0; return { q, why, opts: shuffle([{ t: ok, ok: 1 }, { t: w1 }, { t: w2 }]) };
 }
 function nextQ() {
   B.q = pickQ(B.phase); $('#log').innerHTML = '';
@@ -397,5 +409,17 @@ function battleEnd(win) {
 }
 
 /* ---------- início ---------- */
-setWorld('office'); requestAnimationFrame(loop);
-window.__game = { P, ALL_TASKS, NPCS, BUILT, player, get R() { return R; }, get D() { return D; }, get B() { return B; }, setWorld, startTask, act, openTalk, openBattle, charLevel, maxUnlocked, isUnlocked, completeTask, get near() { return near; } };
+window.__game = { P, ALL_TASKS, setView, applyThemeWords, mapOf, NPCS, BUILT, player, get R() { return R; }, get D() { return D; }, get B() { return B; }, setWorld, startTask, act, openTalk, openBattle, charLevel, maxUnlocked, isUnlocked, completeTask, get near() { return near; } };
+
+/* ---------- partida: tema e nível vêm do app principal ---------- */
+function themeList() { return { ...VOCAB, ...Object.fromEntries((APP.themes || []).map((t) => [t.id, t])) }; }
+let themeId = 'food';
+function applyThemeWords(id) {
+  const ths = themeList(); themeId = ths[id] ? id : 'food'; genWords(themeId, ths[themeId]);
+  const sel = $('#gtheme'); if (sel) { sel.innerHTML = Object.entries(ths).map(([k, t]) => `<option value="${k}" ${k === themeId ? 'selected' : ''}>${t.emoji || ''} ${esc(t.name)}</option>`).join(''); sel.onchange = () => { R = null; renderBanner(); applyThemeWords(sel.value); renderAll(); }; }
+}
+function boot() {
+  applyThemeWords(new URLSearchParams(location.search).get('theme') || 'food');
+  setView('office', maxUnlocked() >= 3 ? 1 : 0); requestAnimationFrame(loop);
+}
+boot();

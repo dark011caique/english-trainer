@@ -117,7 +117,7 @@ function renderLayer(wb) {
 
 /* ---------- props ---------- */
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-function emojiAt(c, e, cx, cy, size) { c.font = `${size}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, cx, cy + 1); }
+function emojiAt(c, e, cx, cy, size) { c.fillStyle = '#000'; c.font = `${size}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, cx, cy + 1); }
 function shadow(c, cx, cy, rx, ry) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); }
 
 function drawProp(c, p, time) {
@@ -188,6 +188,8 @@ const PAL = {
   baker: { skin: '#f1c9a0', hair: '#c96a1c', shirt: '#f5f0e6', pants: '#7a5a3a', hat: '#fff' },
   inn: { skin: '#f4d2b0', hair: '#8a4b2a', shirt: '#a64b5e', pants: '#5b3a2b', hat: null },
   guild: { skin: '#e8bd94', hair: '#b22', shirt: '#5a3f8e', pants: '#2f2447', hat: '#5a3f8e' },
+  guard2: { skin: '#e8bd94', hair: '#333', shirt: '#8d97aa', pants: '#555d6e', hat: '#8d97aa' },
+  king2: { skin: '#f1c9a0', hair: '#ddd', shirt: '#b8202e', pants: '#4b1a1a', hat: '#ffc83d' },
   guard: { skin: '#e8bd94', hair: '#333', shirt: '#8d97aa', pants: '#555d6e', hat: '#8d97aa' },
   king: { skin: '#f1c9a0', hair: '#ddd', shirt: '#b8202e', pants: '#4b1a1a', hat: '#ffc83d' },
 };
