@@ -167,7 +167,7 @@ $('#chip-level').addEventListener('change', (e) => {
   S.level = e.target.value; lessonTab = S.level; S.recent = []; save();
   if (['home', 'lessons', 'games'].includes(current)) go(current);
 });
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => go(b.dataset.v)));
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => b.dataset.v && go(b.dataset.v)));
 $('.logo').addEventListener('click', () => go('home'));
 
 function stars(best) {
