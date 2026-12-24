@@ -112,20 +112,37 @@
   .phase { text-align:center; font-weight:700; padding:8px 12px 0; } .phase.atk { color:#c2410c; } .phase.def { color:var(--primary-d); }
   .qtext { font-size:1.05rem; font-weight:700; padding:2px 16px 8px; text-align:center; }
 </style>
+<link rel="stylesheet" href="../css/nav.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
     <span class="logo" onclick="location.href='../index.html'">🇬🇧 English Trainer</span>
     <nav>
-      <button data-v="home">Início</button>
-      <button data-v="lessons">Lições</button>
-      <button data-v="chat">🗣️ Conversa</button>
-      <button class="active" onclick="return false">🗡️ Aventura 2D</button>
-      <button data-v="games">🎮 Jogos</button>
-      <button data-v="review">Revisão</button>
-      <button data-v="progress">Progresso</button>
-      <button data-v="settings">Config</button>
+        <button data-v="home">Início</button>
+        <div class="navg"><button class="grp" aria-expanded="false">Estudar</button><div class="menu">
+          <button data-v="trail">🗺️ Trilha</button>
+          <button data-v="lessons">📘 Lições</button>
+          <button data-v="material">📎 Material</button>
+          <button data-v="review">🔁 Revisão</button>
+          <button data-v="notebook">📒 Caderno</button>
+          <button data-v="report">🧾 Relatório</button>
+        </div></div>
+        <div class="navg"><button class="grp" aria-expanded="false">Praticar</button><div class="menu">
+          <button data-v="chat">🗣️ Conversa</button>
+          <button data-v="shorts">🎬 Shorts</button>
+          <button data-v="sim">💼 Simulações</button>
+          <button data-v="reading">📖 Leitura</button>
+          <button data-v="essay">✍️ Redação</button>
+        </div></div>
+        <div class="navg"><button class="grp" aria-expanded="false">Jogar</button><div class="menu">
+          <button data-v="games">🎮 Jogos</button>
+          <button class="active" onclick="return false">🗡️ Aventura 2D</button>
+        </div></div>
+        <button data-v="progress">Progresso</button>
+        <button data-v="settings" title="Config" aria-label="Config">⚙️</button>
     </nav>
     <div class="chips"><span class="chip-s" id="lvl"></span></div>
   </div>
@@ -174,5 +191,6 @@
 <script src="gen.js"></script>
 <script src="scenario.js"></script>
 <script src="game.js"></script>
+<script src="../js/nav.js"></script>
 </body>
 </html>

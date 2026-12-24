@@ -1,0 +1,16 @@
+/* menu superior agrupado (app e Aventura) */
+.top-in { position: relative; }
+nav { gap: 2px; align-items: center; }
+nav button { padding: 8px 10px; white-space: nowrap; }
+.navg { position: relative; }
+.navg > .grp::after { content: " ▾"; font-size: .75em; }
+.navg:has(.menu .active) > .grp, .navg.open > .grp { background: #e9edff; color: var(--primary-d); }
+.menu { display: none; position: absolute; left: 0; top: calc(100% + 6px); min-width: 190px; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 10px 28px rgba(30, 45, 90, .16); z-index: 30; }
+.navg.open .menu { display: flex; }
+.menu button { text-align: left; }
+@media (max-width: 700px) {
+  nav { flex-basis: 100%; order: 3; flex-wrap: wrap; overflow: visible; }
+  nav button { padding: 7px 8px; font-size: .92rem; }
+  .navg { position: static; }
+  .menu { left: 16px; right: 16px; top: 100%; }
+}

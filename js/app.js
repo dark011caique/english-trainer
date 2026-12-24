@@ -148,14 +148,15 @@ let current = 'home';
 function go(view, arg) {
   stopSpeech();
   clearInterval(window.gameTimer);
+  hideWordPop();
   if (typeof chat !== 'undefined') { chat.active = false; stopListen(true); }
   current = view;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.v === view));
-  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: startReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames }[view])(arg);
+  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: startReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames, trail: viewTrail, reading: viewReading, produce: viewProduce, material: viewMaterial, shorts: viewShorts, sim: viewSim, notebook: viewNotebook, essay: viewEssay, report: viewReport }[view])(arg);
   window.scrollTo(0, 0);
   updateChips();
 }
-function stopSpeech() { TTS.stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); if (recog) { try { recog.abort(); } catch {} } }
+function stopSpeech() { SH.seq++; SIM.run++; TTS.stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); if (recog) { try { recog.abort(); } catch {} } }
 function updateChips() {
   $('#chip-xp').textContent = `⭐ ${S.xp} XP`;
   $('#chip-streak').textContent = `🔥 ${S.streak}`;
@@ -165,7 +166,7 @@ function updateChips() {
 $('#chip-level').innerHTML = LEVELS.map((l) => `<option value="${l.id}">${l.id}</option>`).join('');
 $('#chip-level').addEventListener('change', (e) => {
   S.level = e.target.value; lessonTab = S.level; S.recent = []; save();
-  if (['home', 'lessons', 'games'].includes(current)) go(current);
+  if (['home', 'lessons', 'games', 'shorts', 'sim'].includes(current)) go(current);
 });
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => b.dataset.v && go(b.dataset.v)));
 $('.logo').addEventListener('click', () => go('home'));
@@ -183,7 +184,7 @@ function ring(pct, label) {
 }
 function nextLesson() {
   const lv = LESSONS.filter((l) => l.level === S.level);
-  return lv.find((l) => (S.lessons[l.id]?.best ?? -1) < 70) || lv[0] || null;
+  return nextTrailLesson() || lv[0] || null;
 }
 
 /* ---------- Início ---------- */
@@ -191,6 +192,8 @@ function viewHome() {
   const today = S.days[dayKey()] || 0, goal = S.settings.goal;
   const nl = nextLesson();
   const lv = LEVELS[levelIdx(S.level)];
+  const plan = todayPlan();
+  const prog = levelProgress(S.level), weak = weakLessons()[0];
   main.innerHTML = `
     <h1>Olá! Vamos praticar inglês 👋</h1>
     <p class="sub">Seu nível atual: <span class="badge ${S.level}">${S.level}</span> ${lv.name} — ${lv.desc}</p>
@@ -207,6 +210,13 @@ function viewHome() {
         <div class="stat"><div class="n">${S.stats.answered ? Math.round((S.stats.correct / S.stats.answered) * 100) : 0}%</div><div class="l">acertos</div></div>
       </div></div>
     </div>
+    <div class="card"><div class="row"><b>📅 Treino de hoje</b><div class="spacer"></div><span class="sub" style="margin:0">${plan.filter((p) => p.done).length}/${plan.length}</span></div>
+      <div class="bar" style="margin:8px 0"><i style="width:${(plan.filter((p) => p.done).length / plan.length) * 100}%"></i></div>
+      ${plan.map((p, i) => `<div class="plan-i ${p.done ? 'done' : ''}"><span>${p.done ? '✅' : p.icon}</span><div style="flex:1"><b>${p.name}</b><div class="hint" style="margin:0">${esc(p.info)}</div></div><button class="btn ${p.done ? 'ghost' : 'sec'}" data-plan="${i}">${p.done ? 'Repetir' : 'Fazer'}</button></div>`).join('')}</div>
+    <div class="card"><div class="row"><b>🗺️ Sua trilha · ${S.level}</b><div class="spacer"></div><span class="sub" style="margin:0">${prog.done}/${prog.total} unidades · ${prog.pct}%</span></div>
+      <div class="bar" style="margin:8px 0"><i style="width:${prog.pct}%"></i></div>
+      ${weak ? `<div class="feedback almost" style="margin:0 0 8px">⚠️ Domínio baixo em <b style="display:inline">${esc(weak.title)}</b> (${mastery(weak.id)}%). Vale revisar antes de avançar. <button class="btn sec" id="b-weak">Revisar</button></div>` : ''}
+      <button class="btn ghost" id="b-trail">Ver trilha completa</button></div>
     <h2>Continuar</h2>
     <div class="card lesson-item" id="b-next"><div><span class="rec-tag">RECOMENDADA</span>
       <div style="font-weight:800;font-size:1.1rem">${nl ? esc(nl.title) : '✨ Lição personalizada com IA'}</div><div class="sub" style="margin:0">Nível ${S.level}${nl ? '' : ' — peça qualquer tema à IA'}</div></div>
@@ -219,6 +229,9 @@ function viewHome() {
       <div class="card"><b>🔁 Revisar erros</b><p class="sub">${S.mistakes.length} exercício(s) para rever.</p><button class="btn sec" id="b-rev">Revisar</button></div>
     </div>`;
   $('#b-next').onclick = () => (nl ? go('lesson', nl.id) : go('lessons'));
+  $('#b-trail').onclick = () => { trailTab = S.level; go('trail'); };
+  if ($('#b-weak')) $('#b-weak').onclick = () => go('lesson', weak.id);
+  main.querySelectorAll('[data-plan]').forEach((b) => (b.onclick = () => plan[b.dataset.plan].run()));
   $('#b-chat').onclick = () => go('chat');
   $('#b-games').onclick = () => go('games');
   $('#b-voice').onclick = startVoiceTraining;
@@ -270,7 +283,9 @@ function viewLesson(id) {
     <div class="card"><b>Frases para ouvir</b><span class="sub"> (clique no 🔊 / 🐢)</span>
       ${l.phrases.map((p, i) => `<div class="phrase"><button class="icon-btn" data-s="${i}">🔊</button><button class="icon-btn" data-sl="${i}">🐢</button>
         <div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div>
-    <button class="btn big" id="go">Começar exercícios</button>`;
+    <div class="row"><button class="btn big" id="go">Começar exercícios</button><button class="btn sec big" id="b-prod">✍️ Escrever minhas 3 frases</button></div>
+    <div class="hint">Aula completa: 1) leia a explicação · 2) ouça os exemplos · 3) faça os exercícios · 4) produza suas frases.${S.produced?.[l.id] ? ' ✅ Frases feitas.' : ''}</div>`;
+  $('#b-prod').onclick = () => go('produce', l.id);
   $('#back').onclick = () => go('lessons');
   main.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => speak(l.phrases[b.dataset.s].en)));
   main.querySelectorAll('[data-sl]').forEach((b) => (b.onclick = () => speak(l.phrases[b.dataset.sl].en, true)));
@@ -312,9 +327,13 @@ function renderExercise() {
     else {
       sess.counted++; S.stats.answered++;
       if (!sess.placement) { S.recent.push(res.status !== 'bad'); S.recent = S.recent.slice(-20); }
+      if (!sess.placement) recordMastery(e.lesson, res.status !== 'bad');
       if (res.status !== 'bad') { sess.correct++; S.stats.correct++; sess.xp += 10; }
       else { sess.wrong.push(e); if (!sess.placement) rememberMistake(e); }
-      if (sess.review && res.status !== 'bad') S.mistakes = S.mistakes.filter((m) => mistakeKey(m) !== mistakeKey(e));
+      if (sess.review && res.status !== 'bad') { // revisão espaçada: só avança o que já venceu
+        const m = S.mistakes.find((x) => mistakeKey(x) === mistakeKey(e));
+        if (m && isDue(m) && !schedule(m, true)) S.mistakes = S.mistakes.filter((x) => x !== m);
+      }
       const cls = res.status === 'ok' ? 'ok' : res.status === 'almost' ? 'almost' : 'bad';
       const title = res.status === 'ok' ? '✅ Correto! +10 XP' : res.status === 'almost' ? '🟡 Quase! Atenção à grafia (+10 XP)' : '❌ Não foi dessa vez';
       fb.innerHTML = `<div class="feedback ${cls}"><b>${title}</b>${res.html || ''}</div>`;
@@ -340,7 +359,8 @@ document.addEventListener('keydown', (ev) => {
 
 const mistakeKey = (e) => e.t + '|' + (e.q || e.pt || e.text);
 function rememberMistake(e) {
-  if (!S.mistakes.some((m) => mistakeKey(m) === mistakeKey(e))) S.mistakes.push(e);
+  const old = S.mistakes.find((m) => mistakeKey(m) === mistakeKey(e));
+  if (old) schedule(old, false); else S.mistakes.push({ ...e, box: 0, due: dayKey() });
   S.mistakes = S.mistakes.slice(-50);
 }
 
@@ -420,7 +440,7 @@ const RENDER = {
         const sim = similarity(best, e.text);
         heard.innerHTML = `Você disse: “${esc(best)}” — ${Math.round(sim * 100)}% de semelhança`;
         if (sim >= 0.8) finish({ status: 'ok', html: 'Ótima pronúncia!' });
-        else finish({ status: 'bad', html: `Tente de novo mais devagar.<br>Esperado: <b style="display:inline">${esc(e.text)}</b><br>${wordDiff(norm(best), norm(e.text))}` });
+        else finish({ status: 'bad', html: `Tente de novo mais devagar.<br>Esperado: <b style="display:inline">${esc(e.text)}</b><br>${wordDiff(norm(best), norm(e.text))}${pronTips(best, e.text)}` });
       }, (err) => { heard.textContent = err === 'not-allowed' ? 'Permita o uso do microfone no navegador.' : err === 'no-speech' ? 'Não ouvi nada. Tente novamente.' : 'Erro no reconhecimento: ' + err; });
     };
     return { onReady: () => {}, skippable: true, onAuto: (f) => (finish = f), check: () => ({ status: 'bad' }) };
@@ -457,6 +477,7 @@ function finishSession() {
     if (pct === 100) bonus = 10;
   }
   addXP(sess.xp + bonus);
+  logEvent(sess.lessonId ? 'lesson' : sess.review ? 'review' : 'training', sess.title, { score: pct });
   const msg = pct >= 90 ? 'Excelente! 🎉' : pct >= 70 ? 'Muito bem! 👏' : pct >= 50 ? 'Bom começo, continue! 💪' : 'Vamos revisar e tentar de novo! 📚';
   // sugestão de avanço de nível
   let up = '';
@@ -469,9 +490,10 @@ function finishSession() {
   main.innerHTML = `<div class="card" style="text-align:center"><div class="big-num">${pct}%</div><h2 style="margin:8px 0">${msg}</h2>
     <p class="sub">${sess.correct} de ${total} corretas · +${sess.xp + bonus} XP${bonus ? ' (bônus de 100%!)' : ''}</p>
     <div class="row" style="justify-content:center">${sess.wrong.length ? '<button class="btn sec" id="rw">Refazer erros</button>' : ''}
-    <button class="btn" id="again">Tentar de novo</button><button class="btn ghost" id="home">Início</button></div></div>${up}
+    ${sess.lessonId && pct >= 70 ? '<button class="btn" id="prod">✍️ Último passo: suas 3 frases</button>' : ''}<button class="btn sec" id="again">Tentar de novo</button><button class="btn ghost" id="home">Início</button></div></div>${up}
     ${sess.wrong.length ? `<div class="card"><b>O que você errou</b>${sess.wrong.map((e) => `<div class="mist">${esc(e.q || e.pt || e.text)}<div class="hint">Resposta: ${esc(answerText(e))}</div></div>`).join('')}</div>` : ''}`;
   const cfg = { ...sess };
+  if ($('#prod')) $('#prod').onclick = () => go('produce', cfg.lessonId);
   $('#again').onclick = () => startSession({ ...cfg, exercises: cfg.lessonId ? buildLessonExercises(ALL().find((l) => l.id === cfg.lessonId)) : cfg.rebuild ? cfg.rebuild() : cfg.exercises });
   if ($('#rw')) $('#rw').onclick = () => startSession({ ...cfg, lessonId: null, review: true, title: 'Refazer erros', exercises: cfg.wrong });
   $('#home').onclick = () => go('home');
@@ -500,7 +522,13 @@ function startReview() {
     main.innerHTML = `<h1>Revisão</h1><div class="card empty">🎉 Nenhum erro para revisar. Continue praticando!<br><br><button class="btn" id="g">Ir para lições</button></div>`;
     $('#g').onclick = () => go('lessons'); return;
   }
-  startSession({ title: 'Revisão de erros', review: true, back: 'home', exercises: pick(S.mistakes, 8) });
+  const due = S.mistakes.filter(isDue);
+  if (!due.length) {
+    const next = S.mistakes.map((m) => m.due).sort()[0];
+    main.innerHTML = `<h1>Revisão</h1><div class="card empty">✅ Nada vencido hoje. Próxima revisão: ${next.split('-').reverse().join('/')}.<br><br><button class="btn sec" id="g">Praticar os erros mesmo assim</button></div>`;
+    $('#g').onclick = () => startSession({ title: 'Revisão de erros', review: true, back: 'home', exercises: pick(S.mistakes, 8) }); return;
+  }
+  startSession({ title: 'Revisão de erros', review: true, back: 'home', exercises: pick(due, 8) });
 }
 
 /* ---------- Teste de nível ---------- */
@@ -548,8 +576,11 @@ function viewProgress() {
       const ls = LESSONS.filter((x) => x.level === l.id), d = ls.filter((x) => S.lessons[x.id]?.done).length;
       return `<div class="bar-row"><div class="lab"><span><span class="badge ${l.id}">${l.id}</span> ${l.name}</span><span>${ls.length ? d + "/" + ls.length : "só IA ✨"}</span></div><div class="bar"><i style="width:${ls.length ? (d / ls.length) * 100 : 0}%"></i></div></div>`;
     }).join('')}</div>
+    <div class="card row"><b>🧾 Relatório para o professor</b><div class="spacer"></div><button class="btn sec" id="rp">Gerar relatório</button></div>
+    ${masteryCard()}
     <div class="card"><b>Onde você mais erra</b>${Object.keys(freq).length ? Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<div class="mist">${esc(t)} <span class="badge">${n} erro(s)</span></div>`).join('') + '<br><button class="btn sec" id="rv">Revisar agora</button>' : '<div class="empty">Sem erros pendentes 🎉</div>'}</div>`;
   if ($('#rv')) $('#rv').onclick = () => go('review');
+  $('#rp').onclick = () => go('report');
 }
 
 /* ---------- Configurações ---------- */
@@ -629,9 +660,9 @@ function viewSettings() {
     try { await TTS.fetchAudio('Hello! This is my new voice. Let us practice English together.'); st.textContent = '✅ Funcionando!'; speak('Hello! This is my new voice. Let us practice English together.'); }
     catch (e) { st.textContent = '⚠️ ' + e.message; }
   };
-  $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = 'english-trainer-backup.json'; a.click(); };
-  $('#imp').onchange = async (e) => { try { const imp = JSON.parse(await e.target.files[0].text()); S = Object.assign(structuredClone(DEFAULTS), imp); S.settings = Object.assign({}, DEFAULTS.settings, imp.settings); save(); alert('Backup importado!'); go('home'); } catch { alert('Arquivo inválido.'); } };
-  $('#reset').onclick = () => { if (confirm('Apagar TODO o progresso? Isso não pode ser desfeito.')) { S = structuredClone(DEFAULTS); save(); go('home'); } };
+  $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(buildBackup(), null, 2)], { type: 'application/json' })); a.download = 'english-trainer-backup.json'; a.click(); };
+  $('#imp').onchange = async (e) => { try { restoreBackup(JSON.parse(await e.target.files[0].text())); alert('Backup importado!'); go('home'); } catch { alert('Arquivo inválido.'); } };
+  $('#reset').onclick = () => { if (confirm('Apagar TODO o progresso? Isso não pode ser desfeito.')) { S = structuredClone(DEFAULTS); save(); clearExtras(); go('home'); } };
 }
 
-go(['home', 'lessons', 'chat', 'games', 'review', 'progress', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+go(['home', 'lessons', 'chat', 'games', 'material', 'shorts', 'sim', 'trail', 'reading', 'notebook', 'essay', 'report', 'review', 'progress', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');

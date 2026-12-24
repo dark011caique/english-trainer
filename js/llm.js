@@ -43,21 +43,29 @@ const LLM = {
     if (prov === 'anthropic') {
       url = 'https://api.anthropic.com/v1/messages';
       headers['x-api-key'] = key; headers['anthropic-version'] = '2023-06-01'; headers['anthropic-dangerous-direct-browser-access'] = 'true';
-      body = { model, max_tokens: maxTokens, system, messages };
+      body = { model, max_tokens: maxTokens, system, messages: messages.map((m) => (m.files?.length
+        ? { role: m.role, content: [...m.files.map((f) => ({ type: f.mime === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: f.mime, data: f.data } })), { type: 'text', text: m.content }] }
+        : { role: m.role, content: m.content })) };
       parse = (j) => (j.content || []).map((b) => b.text || '').join('');
     } else if (prov === 'gemini') {
       url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       headers['x-goog-api-key'] = key;
       body = {
         systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.files || []).map((f) => (f.url ? { fileData: { fileUri: f.url } } : { inlineData: { mimeType: f.mime, data: f.data } })), { text: m.content }] })),
         generationConfig: { maxOutputTokens: maxTokens + (/2\.5/.test(model) ? 1024 : 0) },
       };
       if (/2\.5-flash/.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; // sem "pensar": mais rápido e barato
       parse = (j) => (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
     } else {
       // OpenAI, Azure AI Foundry e OpenAI-compatíveis usam o mesmo formato de chat
-      const msgs = [...(system ? [{ role: 'system', content: system }] : []), ...messages];
+      // anexos: imagens como image_url; PDF como "file"
+      const withFiles = (m) => (m.files?.length
+        ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.files.map((f) => (f.mime === 'application/pdf'
+          ? { type: 'file', file: { filename: f.name || 'material.pdf', file_data: `data:${f.mime};base64,${f.data}` } }
+          : { type: 'image_url', image_url: { url: `data:${f.mime};base64,${f.data}` } }))] }
+        : { role: m.role, content: m.content });
+      const msgs = [...(system ? [{ role: 'system', content: system }] : []), ...messages.map(withFiles)];
       const reasoning = /^(o\d|gpt-5)/.test(model);
       body = { model, messages: msgs };
       if (prov === 'openai') {

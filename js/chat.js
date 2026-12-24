@@ -62,7 +62,7 @@ function chatSystem() {
 Student CEFR level: ${S.level}. ${cefrGuide(S.level)}
 Rules: reply in English with 1-3 SHORT sentences (they will be read aloud) and end with a question that keeps the dialogue going. Stay in character.
 Evaluate the student's LAST message: if it has grammar/word-choice mistakes, give the corrected sentence and a very short explanation in Brazilian Portuguese. Ignore capitalization/punctuation and speech-recognition artifacts. If it is fine, leave correction and explain empty.
-Respond ONLY with JSON (no fences): {"reply":"your English reply","pt":"Portuguese translation of your reply","correction":"corrected student sentence or empty string","explain":"short Portuguese explanation or empty string"}`;
+Respond ONLY with JSON (no fences): {"reply":"your English reply","pt":"Portuguese translation of your reply","correction":"corrected student sentence or empty string","explain":"short Portuguese hint about the rule broken, WITHOUT writing the corrected sentence, or empty string"}`;
 }
 
 async function sendUser(text) {
@@ -108,9 +108,20 @@ function renderLog() {
     ? `<div class="msg ai"><div class="bub"><div>${esc(m.text)}</div>${chat.showPt && m.pt ? `<div class="tr">${esc(m.pt)}</div>` : ''}
         <button class="icon-btn mini" data-r="${i}" title="Ouvir de novo">🔊</button><button class="icon-btn mini" data-rs="${i}" title="Devagar">🐢</button></div></div>`
     : `<div class="msg me"><div class="bub"><div>${esc(m.text)}</div>
-        ${m.corr ? `<div class="corr">✏️ <b>Melhor:</b> ${esc(m.corr)}${m.expl ? `<div class="ex">${esc(m.expl)}</div>` : ''}</div>` : m.corr === '' ? '<div class="good">✅ Perfeito!</div>' : ''}</div></div>`).join('')
+        ${m.corr ? `<div class="corr">${m.solved ? `✅ <b>Isso mesmo!</b> ${esc(m.corr)}` : m.shown ? `✏️ <b>Forma correta:</b> ${esc(m.corr)}` : '✏️ <b>Quase!</b> Tente corrigir sua frase.'}${m.expl ? `<div class="ex">${esc(m.expl)}</div>` : ''}${m.solved || m.shown ? '' : `<div class="retry" data-i="${i}">${m.tries ? '<div class="ex">Ainda não. Tente mais uma vez.</div>' : ''}<input class="txt" value="${esc(m.attempt || '')}" placeholder="Reescreva em inglês…" autocomplete="off" spellcheck="false"><button class="icon-btn mini" data-a="check">Conferir</button><button class="icon-btn mini" data-a="show">Ver resposta</button></div>`}</div>` : m.corr === '' ? '<div class="good">✅ Perfeito!</div>' : ''}</div></div>`).join('')
     + (chat.busy ? '<div class="msg ai"><div class="bub typing">• • •</div></div>' : '');
   box.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => speak(chat.log[b.dataset.r].text)));
+  box.querySelectorAll('.retry').forEach((el) => {
+    const m = chat.log[el.dataset.i];
+    el.querySelector('[data-a=check]').onclick = () => {
+      const v = el.querySelector('input').value.trim(); if (!v) return;
+      m.tries = (m.tries || 0) + 1; m.attempt = v;
+      if (String(norm(v)) === String(norm(m.corr))) { m.solved = true; addXP(3); updateChips(); }
+      renderLog();
+    };
+    el.querySelector('[data-a=show]').onclick = () => { m.shown = true; renderLog(); };
+    el.querySelector('input').onkeydown = (ev) => { if (ev.key === 'Enter') { ev.stopPropagation(); el.querySelector('[data-a=check]').click(); } };
+  });
   box.querySelectorAll('[data-rs]').forEach((b) => (b.onclick = () => speak(chat.log[b.dataset.rs].text, true)));
   box.scrollTop = box.scrollHeight;
 }

@@ -2,7 +2,7 @@
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $port = 8765
 $l = [System.Net.HttpListener]::new(); $l.Prefixes.Add("http://127.0.0.1:$port/"); $l.Start()
-$mime = @{'.html'='text/html; charset=utf-8';'.js'='text/javascript; charset=utf-8';'.css'='text/css; charset=utf-8'}
+$mime = @{'.html'='text/html; charset=utf-8';'.js'='text/javascript; charset=utf-8';'.css'='text/css; charset=utf-8';'.webmanifest'='application/manifest+json';'.svg'='image/svg+xml'}
 Write-Host "English Trainer rodando em http://127.0.0.1:$port/  (feche esta janela para parar)"
 Start-Process "http://127.0.0.1:$port/"
 while ($l.IsListening) {

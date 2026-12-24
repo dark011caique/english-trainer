@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>English Trainer — Pratique inglês</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/nav.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <meta name="theme-color" content="#4f6df5">
 </head>
 <body>
   <header class="top">
@@ -12,13 +16,27 @@
       <span class="logo">🇬🇧 English Trainer</span>
       <nav>
         <button data-v="home" class="active">Início</button>
-        <button data-v="lessons">Lições</button>
-        <button data-v="chat">🗣️ Conversa</button>
-        <button onclick="location.href='game/index.html'">🗡️ Aventura 2D</button>
-        <button data-v="games">🎮 Jogos</button>
-        <button data-v="review">Revisão</button>
+        <div class="navg"><button class="grp" aria-expanded="false">Estudar</button><div class="menu">
+          <button data-v="trail">🗺️ Trilha</button>
+          <button data-v="lessons">📘 Lições</button>
+          <button data-v="material">📎 Material</button>
+          <button data-v="review">🔁 Revisão</button>
+          <button data-v="notebook">📒 Caderno</button>
+          <button data-v="report">🧾 Relatório</button>
+        </div></div>
+        <div class="navg"><button class="grp" aria-expanded="false">Praticar</button><div class="menu">
+          <button data-v="chat">🗣️ Conversa</button>
+          <button data-v="shorts">🎬 Shorts</button>
+          <button data-v="sim">💼 Simulações</button>
+          <button data-v="reading">📖 Leitura</button>
+          <button data-v="essay">✍️ Redação</button>
+        </div></div>
+        <div class="navg"><button class="grp" aria-expanded="false">Jogar</button><div class="menu">
+          <button data-v="games">🎮 Jogos</button>
+          <button onclick="location.href='game/index.html'">🗡️ Aventura 2D</button>
+        </div></div>
         <button data-v="progress">Progresso</button>
-        <button data-v="settings">Config</button>
+        <button data-v="settings" title="Config" aria-label="Config">⚙️</button>
       </nav>
       <div class="chips">
         <select id="chip-level" class="chip-s" title="Seu nível — troque quando quiser"></select>
@@ -37,6 +55,18 @@
   <script src="js/tts.js"></script>
   <script src="js/games.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/material.js"></script>
+  <script src="js/shorts.js"></script>
+  <script src="js/video.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/study.js"></script>
+  <script src="js/write.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/pron.js"></script>
+  <script src="js/course.js"></script>
+  <script src="js/reading.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/nav.js"></script>
 </body>
 </html>
