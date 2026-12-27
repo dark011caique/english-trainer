@@ -101,7 +101,9 @@ function reviewCards(queue) {
     const answer = (ok) => {
       const list = readLS('et.srs'), k = list.findIndex((x) => x.en === w.en);
       if (k >= 0 && !schedule(list[k], ok)) list.splice(k, 1);
-      writeLS('et.srs', list); if (ok) hits++; i++; next();
+      writeLS('et.srs', list);
+      if (w.pt) { const info = { q: `O que significa “${w.en}”?`, right: w.pt, say: w.en }; if (ok) fixError('words', info); else logError('words', info); }
+      if (ok) hits++; i++; next();
     };
     $('#c-no').onclick = () => answer(false); $('#c-yes').onclick = () => answer(true);
   };

@@ -64,6 +64,7 @@ function readText(t) {
     main.querySelectorAll(`[data-k="${k}"]`).forEach((x) => { x.disabled = true; if (+x.dataset.i === +q.answer) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
     answers.set(k, ok);
+    { const info = { q: `${t.title}: ${q.q}`, right: q.options[q.answer], options: q.options }; if (ok) fixError('reading', info); else logError('reading', { ...info, given: q.options[b.dataset.i] }); }
     if (answers.size < t.qs.length) return;
     const hits = [...answers.values()].filter(Boolean).length, pct = Math.round((hits / t.qs.length) * 100);
     const first = S.read?.[t.id] == null;

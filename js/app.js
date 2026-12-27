@@ -152,7 +152,7 @@ function go(view, arg) {
   if (typeof chat !== 'undefined') { chat.active = false; stopListen(true); }
   current = view;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.v === view));
-  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: startReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames, trail: viewTrail, reading: viewReading, produce: viewProduce, material: viewMaterial, shorts: viewShorts, sim: viewSim, notebook: viewNotebook, essay: viewEssay, report: viewReport }[view])(arg);
+  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: viewReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames, trail: viewTrail, reading: viewReading, produce: viewProduce, material: viewMaterial, shorts: viewShorts, sim: viewSim, notebook: viewNotebook, essay: viewEssay, report: viewReport }[view])(arg);
   window.scrollTo(0, 0);
   updateChips();
 }
@@ -226,7 +226,7 @@ function viewHome() {
       <div class="card"><b>🗣️ Conversar com o tutor</b><p class="sub">Fale em inglês de verdade e receba correções na hora (IA).</p><button class="btn" id="b-chat">Conversar</button></div>
       <div class="card"><b>🎮 Jogos</b><p class="sub">Caça-palavras, quiz, memória e mais.</p><button class="btn" id="b-games">Jogar</button></div>
       <div class="card"><b>🎧 Ouvir e repetir</b><p class="sub">Ditado e pronúncia com as frases do seu nível.</p><button class="btn sec" id="b-voice">Treinar voz</button></div>
-      <div class="card"><b>🔁 Revisar erros</b><p class="sub">${S.mistakes.length} exercício(s) para rever.</p><button class="btn sec" id="b-rev">Revisar</button></div>
+      <div class="card"><b>🔁 Revisar erros</b><p class="sub">${pendingErrors()} erro(s) para rever.</p><button class="btn sec" id="b-rev">Revisar</button></div>
     </div>`;
   $('#b-next').onclick = () => (nl ? go('lesson', nl.id) : go('lessons'));
   $('#b-trail').onclick = () => { trailTab = S.level; go('trail'); };
@@ -330,6 +330,7 @@ function renderExercise() {
       if (!sess.placement) recordMastery(e.lesson, res.status !== 'bad');
       if (res.status !== 'bad') { sess.correct++; S.stats.correct++; sess.xp += 10; }
       else { sess.wrong.push(e); if (!sess.placement) rememberMistake(e); }
+      { const x = errInfo(e); if (res.status !== 'ok') logError(x.area, { ...x, given: res.given }); else fixError(x.area, x); }
       if (sess.review && res.status !== 'bad') { // revisão espaçada: só avança o que já venceu
         const m = S.mistakes.find((x) => mistakeKey(x) === mistakeKey(e));
         if (m && isDue(m) && !schedule(m, true)) S.mistakes = S.mistakes.filter((x) => x !== m);

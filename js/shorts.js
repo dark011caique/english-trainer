@@ -29,7 +29,18 @@ const BASE_SHORTS = [
 ];
 const SHORTS_KEY = 'et.shorts';
 const loadShorts = () => { try { return JSON.parse(localStorage.getItem(SHORTS_KEY)) || []; } catch { return []; } };
-const SH = { i: 0, list: [], seq: 0 };
+const SH = { i: 0, list: [], seq: 0, level: null };
+
+/* atividades 4 e 5 saem das próprias falas (evitando a do ditado), então valem também para shorts criados por IA */
+function extraTasks(s) {
+  const words = (t) => t.replace(/’/g, "'").match(/[A-Za-z0-9'-]+/g) || [];
+  const others = s.lines.map((_, i) => i).filter((i) => i !== s.dictate).sort((a, b) => words(s.lines[b].text).length - words(s.lines[a].text).length);
+  const gap = others[0], build = others[others.length - 1];
+  const names = s.lines.flatMap((l) => words(l.who.toLowerCase()));
+  const word = words(s.lines[gap].text).filter((w) => !names.includes(w.toLowerCase())).sort((a, b) => b.length - a.length)[0] || words(s.lines[gap].text)[0];
+  const text = s.lines[gap].text.replace(/’/g, "'").replace(new RegExp(`(^|[^A-Za-z'])${word}(?![A-Za-z'])`), '$1_____');
+  return { gap, word, text, build, parts: words(s.lines[build].text) };
+}
 
 async function aiShort(topic, level) {
   const sys = `You write very short video scenes (like a "short") for Brazilian learners of English. CEFR level: ${level}. ${cefrGuide(level)}
@@ -75,17 +86,45 @@ function playShort(s, slow = false, only = null) {
   next();
 }
 
+/* módulo do nível = os shorts prontos (10); os criados com IA entram depois, como extras */
+const shortModule = (lv) => BASE_SHORTS.filter((s) => s.level === lv);
+const shortsDone = (lv) => shortModule(lv).filter((s) => S.shortsDone?.[s.id]).length;
+
+function finishShort(s) {
+  logEvent('short', s.title);
+  const lv = s.level, mod = shortModule(lv), first = !S.shortsDone?.[s.id];
+  S.shortsDone = S.shortsDone || {}; S.shortsDone[s.id] = true; save();
+  if (first && mod.some((x) => x.id === s.id) && shortsDone(lv) === mod.length) { addXP(30); updateChips(); toast(`🏆 Módulo ${lv} de Shorts concluído! +30 XP`); }
+}
+/** Cartão de encerramento do módulo, com o convite para o próximo nível. */
+function moduleCard() {
+  const lv = S.level, total = shortModule(lv).length;
+  if (shortsDone(lv) < total) return '';
+  const next = LEVELS[levelIdx(lv) + 1];
+  return `<div class="card"><div class="feedback ok" style="margin:0"><b>🏆 Módulo ${lv} concluído!</b>Você fez os ${total} shorts deste nível.</div>
+    <div class="row" style="margin-top:10px">${next ? `<button class="btn st-up">Ir para o nível ${next.id} →</button>` : '<span>Você concluiu o último nível. Parabéns! 🎉</span>'}</div></div>`;
+}
+function wireModuleCard() {
+  main.querySelectorAll('.st-up').forEach((b) => (b.onclick = () => { const sel = $('#chip-level'); sel.value = LEVELS[levelIdx(S.level) + 1].id; sel.dispatchEvent(new Event('change')); window.scrollTo(0, 0); }));
+}
+const shortsProgress = () => `Concluídos no ${S.level}: ${shortsDone(S.level)} de ${shortModule(S.level).length}<div class="bar"><i style="width:${(shortsDone(S.level) / shortModule(S.level).length) * 100}%"></i></div>`;
+
 function viewShorts(arg) {
   SH.seq++;
-  SH.list = [...loadShorts(), ...BASE_SHORTS.filter((s) => s.level === S.level), ...BASE_SHORTS.filter((s) => s.level !== S.level)];
+  SH.list = [...shortModule(S.level), ...loadShorts().filter((s) => s.level === S.level)]; // só o nível escolhido no topo
+  if (SH.level !== S.level) { SH.level = S.level; SH.i = Math.max(0, SH.list.findIndex((s) => !S.shortsDone?.[s.id])); } // continua de onde parou
   if (arg?.id) SH.i = Math.max(0, SH.list.findIndex((s) => s.id === arg.id));
   SH.i = ((SH.i % SH.list.length) + SH.list.length) % SH.list.length;
   const s = SH.list[SH.i], names = [...new Set(s.lines.map((l) => l.who))];
   const opts = shuffle(s.reply.options);
+  const x = extraTasks(s);
+  let bank = shuffle(x.parts.map((w, i) => ({ w, i })));
+  if (bank.map((b) => b.w).join(' ') === x.parts.join(' ')) bank.reverse();
   main.innerHTML = `<h1>Shorts 🎬</h1><p class="sub">Assista, ouça com atenção e responda. As falas só aparecem depois que você tentar.</p>
     <div class="row" style="margin-bottom:12px"><button class="btn sec" id="st-video">🎥 Vídeo do professor (assistir e transcrever)</button></div>
     <div class="card"><div class="row"><input class="txt" id="st-topic" style="flex:1;min-width:180px" placeholder="Criar short com IA sobre… (ex.: pegar um táxi)" value="${esc(arg?.topic || '')}">
-      <select id="st-lv">${LEVELS.map((l) => `<option ${l.id === (arg?.level || S.level) ? 'selected' : ''}>${l.id}</option>`).join('')}</select><button class="btn" id="st-gen">✨ Criar</button></div><div class="hint" id="st-msg"></div></div>
+      <button class="btn" id="st-gen">✨ Criar (${S.level})</button></div><div class="hint" id="st-msg"></div></div>
+    <div id="st-module">${moduleCard()}</div>
     <div class="short-wrap">
       <div>
         <div class="short-screen"><div class="short-bar"><i></i></div><div class="short-title"><span class="badge ${s.level}">${s.level}</span> ${esc(s.title)}</div>
@@ -93,7 +132,7 @@ function viewShorts(arg) {
           <div class="short-actors">${names.map((n, i) => `<div class="actor" data-n="${i}"><span>${esc(s.lines.find((l) => l.who === n).face)}</span><b>${esc(n)}</b></div>`).join('')}</div>
           <div class="short-cap">Toque em ▶ para assistir</div></div>
         <div class="row" style="justify-content:center;margin-top:10px"><button class="btn sec" id="st-prev">⬆ Anterior</button><button class="btn" id="st-play">▶ Assistir</button><button class="btn sec" id="st-slow">🐢</button><button class="btn sec" id="st-next">Próximo ⬇</button></div>
-        <div class="hint" style="text-align:center">${SH.i + 1} de ${SH.list.length}</div>
+        <div class="hint" style="text-align:center"><b>${SH.i < shortModule(S.level).length ? `Short ${SH.i + 1} de ${shortModule(S.level).length}` : `Extra ${SH.i + 1 - shortModule(S.level).length}`}</b>${S.shortsDone?.[s.id] ? ' ✅' : ''}<div id="st-prog">${shortsProgress()}</div></div>
       </div>
       <div>
         <div class="card"><b>1. Escreva o que foi dito</b><div class="hint">A ${s.dictate + 1}ª fala, de ${esc(s.lines[s.dictate].who)}. <button class="icon-btn mini" id="st-line">🔊 Só essa fala</button></div>
@@ -101,17 +140,31 @@ function viewShorts(arg) {
         <div class="card"><b>2. Qual seria a resposta?</b><div>${esc(s.reply.q)}</div>${opts.map((o) => `<button class="opt" data-r="${esc(o)}">${esc(o)}</button>`).join('')}
           <input class="txt" id="st-own" placeholder="Ou escreva sua própria resposta…" ${AI.ready ? '' : 'hidden'}><button class="btn sec" id="st-ev" ${AI.ready ? '' : 'hidden'}>Avaliar com IA</button><div id="st-f2"></div></div>
         <div class="card"><b>3. Entendeu?</b><div>${esc(s.quiz.q)}</div>${s.quiz.options.map((o, i) => `<button class="opt" data-q="${i}">${esc(o)}</button>`).join('')}</div>
+        <div class="card"><b>4. Complete a palavra que falta</b><div class="hint">Fala de ${esc(s.lines[x.gap].who)}. <button class="icon-btn mini" id="st-gapsay">🔊 Ouvir</button></div>
+          <div>${esc(x.text)}</div><input class="txt" id="st-gap" placeholder="Palavra que falta…" autocomplete="off" spellcheck="false"><button class="btn" id="st-c4">Conferir</button><div id="st-f4"></div></div>
+        <div class="card"><b>5. Monte a frase</b><div class="hint">Toque nas palavras na ordem da fala de ${esc(s.lines[x.build].who)}. <button class="icon-btn mini" id="st-bsay">🔊 Ouvir</button></div>
+          <div class="st-ans" id="st-ans"></div><div class="st-bank">${bank.map((b) => `<button class="word" data-w="${b.i}">${esc(b.w)}</button>`).join('')}</div>
+          <button class="btn" id="st-c5">Conferir</button> <button class="btn sec" id="st-clear">Limpar</button><div id="st-f5"></div></div>
         <div id="st-script"></div>
       </div>
     </div>`;
 
   $('#st-video').onclick = viewVideo;
+  wireModuleCard();
   const done = new Set();
   const complete = (k) => {
-    if (!done.has(k) && done.size === 2) logEvent('short', s.title);
+    const last = !done.has(k) && done.size === 4;
     done.add(k);
-    if (done.size === 3) $('#st-script').innerHTML = `<div class="card"><b>Transcrição</b>${s.lines.map((l) => `<div class="phrase"><div><div class="en">${esc(l.who)}: ${esc(l.text)}</div><div class="pt">${esc(l.pt)}</div></div></div>`).join('')}</div>`;
+    if (last) { finishShort(s); $('#st-prog').innerHTML = shortsProgress(); $('#st-module').innerHTML = ''; }
+    if (done.size === 5) $('#st-script').innerHTML = `<div class="card"><b>Transcrição</b>${s.lines.map((l) => `<div class="phrase"><div><div class="en">${esc(l.who)}: ${esc(l.text)}</div><div class="pt">${esc(l.pt)}</div></div></div>`).join('')}</div>`;
+    // o encerramento (ou o botão para seguir) aparece embaixo da transcrição, onde a pessoa está olhando
+    if (last) {
+      $('#st-script').insertAdjacentHTML('beforeend', moduleCard() || '<button class="btn" id="st-go">Próximo short →</button>');
+      wireModuleCard();
+      if ($('#st-go')) $('#st-go').onclick = () => $('#st-next').click();
+    }
   };
+  const note = (info, ok, given) => (ok ? fixError('shorts', info) : logError('shorts', { ...info, given }));
   const fb = (el, ok, html) => (el.innerHTML = `<div class="feedback ${ok}">${html}</div>`);
   let got1 = false;
   $('#st-play').onclick = () => playShort(s);
@@ -123,11 +176,13 @@ function viewShorts(arg) {
     const v = $('#st-dic').value.trim(); if (!v) return;
     const r = textResult(v, [s.lines[s.dictate].text]);
     fb($('#st-f1'), r.status, (r.status === 'ok' ? '<b>Perfeito!</b>' : '') + r.html);
+    note({ q: `${s.title}: escreva a fala de ${s.lines[s.dictate].who}`, right: s.lines[s.dictate].text, say: s.lines[s.dictate].text }, r.status === 'ok', v);
     if (r.status !== 'bad' && !got1) { got1 = true; addXP(5); updateChips(); }
     complete(1);
   };
   main.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => {
     const ok = b.dataset.r === s.reply.ok;
+    note({ q: `${s.title}: ${s.reply.q}`, right: s.reply.ok, why: s.reply.pt, options: s.reply.options }, ok, b.dataset.r);
     main.querySelectorAll('[data-r]').forEach((x) => { x.disabled = true; if (x.dataset.r === s.reply.ok) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong'); else { addXP(5); updateChips(); }
     fb($('#st-f2'), ok ? 'ok' : 'bad', esc(s.reply.pt)); complete(2);
@@ -142,15 +197,43 @@ function viewShorts(arg) {
   };
   main.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => {
     main.querySelectorAll('[data-q]').forEach((x) => { x.disabled = true; if (+x.dataset.q === s.quiz.answer) x.classList.add('right'); });
+    note({ q: `${s.title}: ${s.quiz.q}`, right: s.quiz.options[s.quiz.answer], options: s.quiz.options }, +b.dataset.q === s.quiz.answer, s.quiz.options[b.dataset.q]);
     if (+b.dataset.q !== s.quiz.answer) b.classList.add('wrong'); else { addXP(5); updateChips(); }
     complete(3);
   }));
+  $('#st-gapsay').onclick = () => playShort(s, false, x.gap);
+  $('#st-bsay').onclick = () => playShort(s, false, x.build);
+  let got4 = false, got5 = false;
+  $('#st-c4').onclick = () => {
+    const v = $('#st-gap').value.trim().replace(/’/g, "'"); if (!v) return;
+    const r = textResult(v, [x.word]);
+    fb($('#st-f4'), r.status, r.status === 'ok' ? '<b>Certo!</b>' : r.html);
+    note({ q: `${s.title} — complete: ${x.text}`, right: x.word, say: s.lines[x.gap].text }, r.status === 'ok', v);
+    if (r.status !== 'bad' && !got4) { got4 = true; addXP(5); updateChips(); }
+    complete(4);
+  };
+  const picked = [];
+  const drawAns = () => {
+    $('#st-ans').innerHTML = picked.map((i) => `<button class="word" data-b="${i}">${esc(x.parts[i])}</button>`).join('');
+    main.querySelectorAll('[data-w]').forEach((b) => (b.disabled = picked.includes(+b.dataset.w)));
+    $('#st-ans').querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { picked.splice(picked.indexOf(+b.dataset.b), 1); drawAns(); }));
+  };
+  main.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { picked.push(+b.dataset.w); drawAns(); }));
+  $('#st-clear').onclick = () => { picked.length = 0; $('#st-f5').innerHTML = ''; drawAns(); };
+  $('#st-c5').onclick = () => {
+    if (!picked.length) return;
+    const ok = picked.map((i) => x.parts[i]).join(' ').toLowerCase() === x.parts.join(' ').toLowerCase();
+    note({ q: `${s.title}: monte a fala de ${s.lines[x.build].who} (${s.lines[x.build].pt})`, right: x.parts.join(' '), say: s.lines[x.build].text }, ok, picked.map((i) => x.parts[i]).join(' '));
+    fb($('#st-f5'), ok ? 'ok' : 'bad', ok ? '<b>Certo!</b>' : 'Ainda não. Ouça de novo e tente outra ordem.');
+    if (ok && !got5) { got5 = true; addXP(5); updateChips(); }
+    complete(5);
+  };
   $('#st-gen').onclick = async () => {
     const topic = $('#st-topic').value.trim(), msg = $('#st-msg'), btn = $('#st-gen');
     if (!topic) return (msg.textContent = 'Digite um assunto.');
     if (!AI.ready) return (msg.textContent = '⚠️ Conecte uma IA em Config para criar shorts.');
     btn.disabled = true; msg.textContent = '⏳ Criando o short…';
-    try { const n = await aiShort(topic, $('#st-lv').value); if (btn.isConnected) { SH.i = 0; viewShorts({ id: n.id }); } }
+    try { const n = await aiShort(topic, S.level); if (btn.isConnected) { SH.i = 0; viewShorts({ id: n.id }); } }
     catch (e) { msg.textContent = '⚠️ ' + e.message; btn.disabled = false; }
   };
 }

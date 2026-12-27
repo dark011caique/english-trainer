@@ -40,6 +40,7 @@ function viewEssay() {
     }
     if (!btn.isConnected) return;
     btn.disabled = false;
+    errors.forEach((x) => logError('essay', { q: `Redação “${title}”: como corrigir “${x.wrong || ''}”?`, given: x.wrong, right: x.right, why: x.why, open: score === null }));
     logEvent('essay', title, { ...(score === null ? {} : { score }), text: text.slice(0, 3000), corrected: corrected.slice(0, 3000) });
     addXP(15); updateChips();
     res.innerHTML = `<div class="card">${score === null ? '<b>Verificação básica</b>' : `<div class="big-num">${score}</div>`}

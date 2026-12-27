@@ -276,3 +276,11 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 }
 .reading { font-size: 1.15rem; line-height: 1.8; margin-top: 0; }
 .retry .txt { font-size: .95rem; padding: 6px 10px; margin-top: 6px; }
+.st-ans { min-height: 46px; border-bottom: 2px dashed var(--line); margin-bottom: 8px; }
+.st-ans, .st-bank { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-bank { margin-bottom: 10px; }
+.st-bank .word:disabled { opacity: .35; cursor: default; }
+.err-top { margin: 0 0 6px; }
+.err-q { font-weight: 700; margin-bottom: 6px; }
+.err-act { margin-top: 8px; }
+.err .row input { margin: 0; }

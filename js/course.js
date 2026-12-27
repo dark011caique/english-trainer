@@ -105,6 +105,7 @@ function viewProduce(id) {
       if (!btn.isConnected) return;
       attempts++;
       const res = [0, 1, 2].map((i) => (Array.isArray(j) && j[i]) || { ok: false, hint: 'Sem avaliação.' });
+      res.forEach((r, i) => { if (r.ok !== true && r.corrected) logError('produce', { q: `${l.title}: corrija “${texts[i]}”`, given: texts[i], right: r.corrected, why: r.hint }); });
       // primeiro a dica; a frase corrigida só aparece depois de uma nova tentativa
       fbs.forEach((f, i) => (f.innerHTML = res[i].ok === true ? '<div class="feedback ok">✅ Muito bem!</div>' : `<div class="feedback bad">❌ ${esc(res[i].hint || '')}${attempts > 1 && res[i].corrected ? `<div>Uma forma correta: <b style="display:inline">${esc(res[i].corrected)}</b></div>` : ''}</div>`));
       $('#pr-end').innerHTML = '';

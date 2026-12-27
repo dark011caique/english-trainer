@@ -196,7 +196,7 @@ function act() {
     if (need && (R.counts[it.en] || 0) < need) {
       R.got.add(near.id); R.counts[it.en] = (R.counts[it.en] || 0) + 1; toast(it.tag ? `✅ "${esc(it.tag)}" = <b>${esc(it.en)}</b>` : `✅ ${it.em} Got it: <b>${esc(it.en)}</b>`, 'ok'); renderBanner();
       if (Object.entries(R.task.want).every(([k, n]) => (R.counts[k] || 0) >= n)) { const t = R.task, pts = 50 + LV.indexOf(t.lv) * 10; const res = completeTask(t.id, pts); setTimeout(() => announceDone(res, pts, t.title), 1000); }
-    } else toast(it.tag ? `🏷️ "${esc(it.tag)}" means <b>${esc(it.en)}</b>.<br>That is not one of the words. 🙅` : `${it.em} That is <b>${esc(it.en)}</b>.<br>We don't need it. 🙅`, 'no');
+    } else if (logError('adventure', { q: `Tarefa: ${R.task.en}`, given: it.tag ? `${it.tag} (= ${it.en})` : it.en, right: Object.keys(R.task.want).join(', '), why: R.task.pt, open: true }), true) toast(it.tag ? `🏷️ "${esc(it.tag)}" means <b>${esc(it.en)}</b>.<br>That is not one of the words. 🙅` : `${it.em} That is <b>${esc(it.en)}</b>.<br>We don't need it. 🙅`, 'no');
   } else if (near.k === 'spot') {
     const s = R.task.spots[near.id]; R.searched.add(near.id);
     if (R.task.want.includes(s.en)) {
@@ -294,7 +294,7 @@ function guidedStep() {
   $('#ctrl').querySelectorAll('.opt').forEach((b) => (b.onclick = () => {
     const o = opts[+b.dataset.i];
     if (o.ok) { b.classList.add('right'); add('me', esc(o.t)); D.step++; setTimeout(() => (D.q.script[D.step] ? guidedStep() : (renderGoals(), talkWin())), 450); }
-    else { D.mistakes++; b.disabled = true; b.classList.add('wrong'); add('bad', `❌ <b>"${esc(o.t)}"</b><br>${esc(o.why || 'Não é a melhor opção.')}`); }
+    else { logError('adventure', { q: `${D.q.title} — “${s.npc}”`, given: o.t, right: s.options.find((x) => x.ok).t, why: o.why, options: s.options.map((x) => x.t) }); D.mistakes++; b.disabled = true; b.classList.add('wrong'); add('bad', `❌ <b>"${esc(o.t)}"</b><br>${esc(o.why || 'Não é a melhor opção.')}`); }
   }));
 }
 function aiSystem() {
@@ -319,7 +319,7 @@ async function aiTurn(userText) {
     let r; try { r = parseJson(raw); } catch { r = { reply: String(raw).slice(0, 300), tip: '', reached: [...D.reached] }; }
     D.history.push({ role: 'assistant', content: JSON.stringify({ reply: r.reply, reached: r.reached }) });
     load.innerHTML = esc(r.reply || '...'); say(r.reply || '');
-    if (r.tip && !/^(none|ok)$/i.test(r.tip.trim())) { D.mistakes++; add('tip', '💡 ' + esc(r.tip)); }
+    if (r.tip && !/^(none|ok)$/i.test(r.tip.trim())) { if (!userText.startsWith('(')) logError('adventure', { q: `Conversa “${D.q.title}”: você escreveu “${userText}”`, given: userText, why: r.tip, open: true }); D.mistakes++; add('tip', '💡 ' + esc(r.tip)); }
     (r.reached || []).forEach((i) => Number.isInteger(i) && i >= 0 && i < D.q.goals.length && D.reached.add(i));
     renderGoals();
     if (D.reached.size >= D.q.goals.length) { D.busy = false; return setTimeout(talkWin, 900); }
@@ -386,6 +386,8 @@ function answerB(i) {
     if (atk) { fx('foe', 'lungeL'); add('bad', `❌ Errou o golpe.<br>${esc(B.q.why)}`); }
     else { B.hearts--; fx('foe', 'lungeL'); setTimeout(() => fx('hero', 'shake'), 250); add('bad', `💔 Você foi atingido!<br>${esc(B.q.why)}`); }
   }
+  const right = B.q.opts.find((x) => x.ok).t, info = { q: B.q.q, right, options: B.q.opts.map((x) => x.t) };
+  if (o.ok) fixError('adventure', info); else logError('adventure', { ...info, given: o.t, why: B.q.why });
   updBars();
   const cont = document.createElement('button'); cont.className = 'btn pri'; cont.textContent = 'Continuar ▶'; $('#ctrl').appendChild(cont);
   cont.onclick = () => {

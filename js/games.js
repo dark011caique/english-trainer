@@ -155,6 +155,8 @@ function gQuiz() {
   const answer = (b) => {
     if (lock) return; lock = true;
     const ok = b.dataset.o === q.right;
+    const info = { q: q.mode === 'en2pt' ? `O que significa “${q.w.en}”?` : q.mode === 'pt2en' ? `Como se diz “${q.w.pt}” em inglês?` : 'Qual palavra você ouviu?', right: q.right, given: b.dataset.o, options: q.opts, say: q.mode === 'listen' ? q.w.en : '' };
+    if (ok) fixError('games', info); else logError('games', info);
     main.querySelectorAll('.opt').forEach((x) => { if (x.dataset.o === q.right) x.classList.add('right'); });
     if (ok) { streak++; best = Math.max(best, streak); score += 1 + (streak % 5 === 0 ? 3 : 0); if (q.mode !== 'listen') speak(q.w.en); }
     else { b.classList.add('wrong'); streak = 0; lives--; }
@@ -213,11 +215,13 @@ function gScramble() {
       <div class="hint" id="hh"></div><div id="fb"></div>
       <div class="row" style="margin-top:14px"><button class="btn ghost" id="hb">💡 Dica</button><button class="btn ghost" id="sk">Pular</button><div class="spacer"></div><button class="btn" id="ck">Verificar</button></div></div>`;
     bindBack(); $('#ans').focus();
+    const info = { q: `Escreva em inglês: ${w.pt}`, right: w.en };
     const nxt = () => { i++; i < ws.length ? show() : endScreen('Palavras desvendadas! 🔤', [`${ok} de ${ws.length} corretas`], xp, gScramble); };
     $('#hb').onclick = () => { usedHint = true; $('#hh').textContent = `Começa com “${w.en[0].toUpperCase()}” e tem ${w.en.length} letras.`; };
-    $('#sk').onclick = () => { $('#fb').innerHTML = `<div class="feedback bad"><b>Era:</b> ${esc(w.en)}</div>`; speak(w.en); setTimeout(nxt, 1400); };
+    $('#sk').onclick = () => { logError('games', info); $('#fb').innerHTML = `<div class="feedback bad"><b>Era:</b> ${esc(w.en)}</div>`; speak(w.en); setTimeout(nxt, 1400); };
     const check = () => {
-      if (norm($('#ans').value) === w.en) { ok++; xp += usedHint ? 3 : 5; speak(w.en); $('#fb').innerHTML = '<div class="feedback ok"><b>✅ Correto!</b></div>'; $('#ck').disabled = true; setTimeout(nxt, 900); }
+      if ($('#ans').value.trim() && norm($('#ans').value) !== w.en) logError('games', { ...info, given: $('#ans').value });
+      if (norm($('#ans').value) === w.en) { if (!tries) fixError('games', info); ok++; xp += usedHint ? 3 : 5; speak(w.en); $('#fb').innerHTML = '<div class="feedback ok"><b>✅ Correto!</b></div>'; $('#ck').disabled = true; setTimeout(nxt, 900); }
       else { tries++; $('#fb').innerHTML = `<div class="feedback bad"><b>Ainda não…</b> tente de novo${tries >= 2 ? ' (use a dica!)' : ''}.</div>`; }
     };
     $('#ck').onclick = check; $('#ans').onkeydown = (e) => { if (e.key === 'Enter') { e.stopPropagation(); check(); } };

@@ -83,6 +83,7 @@ async function sendToAI(userText, silentStart) {
     if (!silentStart) {
       const last = [...chat.log].reverse().find((m) => m.role === 'user');
       if (last) { last.corr = (j.correction || '').trim(); last.expl = (j.explain || '').trim(); }
+      if (last?.corr && String(norm(last.corr)) !== String(norm(last.text))) logError('chat', { q: `Corrija a frase: “${last.text}”`, given: last.text, right: last.corr, why: last.expl });
       addXP(5);
       updateChips();
     }
@@ -116,7 +117,7 @@ function renderLog() {
     el.querySelector('[data-a=check]').onclick = () => {
       const v = el.querySelector('input').value.trim(); if (!v) return;
       m.tries = (m.tries || 0) + 1; m.attempt = v;
-      if (String(norm(v)) === String(norm(m.corr))) { m.solved = true; addXP(3); updateChips(); }
+      if (String(norm(v)) === String(norm(m.corr))) { m.solved = true; fixError('chat', { q: `Corrija a frase: “${m.text}”`, right: m.corr }); addXP(3); updateChips(); }
       renderLog();
     };
     el.querySelector('[data-a=show]').onclick = () => { m.shown = true; renderLog(); };

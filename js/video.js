@@ -125,6 +125,7 @@ function viewVideo() {
     const pct = Math.round(similarity(mine, ref) * 100);
     box.innerHTML = `<div class="feedback ${pct >= 90 ? 'ok' : pct >= 60 ? 'almost' : 'bad'}"><b>${pct}% de acerto</b><div>${wordDiff(norm(mine), norm(ref))}</div>
       <details><summary>Ver a transcrição</summary><div class="pre">${esc(ref)}</div></details></div>`;
+    if (pct < 90) logError('video', { q: 'Transcreva o trecho do vídeo do professor', given: mine, right: ref, open: ref.length > 300 });
     if (!scored) logEvent('video', 'Vídeo do professor', { score: pct });
     if (pct >= 60 && !scored) { scored = true; addXP(10); updateChips(); }
     if (AI.ready) videoQuiz(ref);
@@ -146,6 +147,8 @@ function videoQuiz(ref) {
       list.querySelectorAll('.opt').forEach((o) => (o.onclick = () => {
         const q = qs[o.dataset.k];
         list.querySelectorAll(`[data-k="${o.dataset.k}"]`).forEach((x) => { x.disabled = true; if (+x.dataset.i === +q.answer) x.classList.add('right'); });
+        const info = { q: q.q, right: q.options[q.answer], options: q.options };
+        if (+o.dataset.i === +q.answer) fixError('video', info); else logError('video', { ...info, given: q.options[o.dataset.i] });
         if (+o.dataset.i !== +q.answer) o.classList.add('wrong'); else { addXP(3); updateChips(); }
       }));
     } catch (e) { if (list.isConnected) { list.innerHTML = `<div class="hint">⚠️ ${esc(e.message)}</div>`; btn.disabled = false; } }
