@@ -153,7 +153,7 @@ function startTask(id) {
   const t = taskById(id); if (!t || !isUnlocked(t)) return;
   if (mapOf(t) !== world) setView(t.world, sceneOfLv(t.lv));
   R ={ task: t, step: 0, got: new Set(), searched: new Set(), found: [], counts: {} };
-  renderBanner(); renderBoard(); $('#banner').scrollIntoView({ behavior: 'smooth', block: 'start' }); // barra da tarefa + mapa visíveis
+  renderBanner(); renderBoard(); $('#banner').style.scrollMarginTop = document.querySelector('header').offsetHeight + 10 + 'px'; $('#banner').scrollIntoView({ behavior: 'smooth', block: 'start' }); // barra da tarefa + mapa visíveis
 }
 function reqText() {
   const t = R.task;
@@ -403,7 +403,7 @@ function battleEnd(win) {
       ${res.after > res.before ? `<p style="color:var(--warn);font-weight:800">⬆️ Nível ${res.after} (${LV[res.after - 1]})! Novas tarefas liberadas.</p>` : ''}<button class="btn pri" id="ok">Continuar</button></div>`;
     $('#ok').onclick = closeBox;
   } else {
-    $('#ctrl').innerHTML = `<div class="win"><div style="font-size:2.6rem">😵</div><h2 style="color:#b32020">Você foi derrotado</h2><p>Revise os erros e tente de novo!</p><div class="row" style="justify-content:center"><button class="btn pri" id="again">Tentar de novo</button><button class="btn" id="ok">Sair</button></div></div>`;
+    $('#ctrl').innerHTML = `<div class="win"><div style="font-size:2.6rem">😵</div><h2 style="color:var(--bad-tx)">Você foi derrotado</h2><p>Revise os erros e tente de novo!</p><div class="row" style="justify-content:center"><button class="btn pri" id="again">Tentar de novo</button><button class="btn" id="ok">Sair</button></div></div>`;
     $('#again').onclick = () => { const id = B.t.id; openBattle(id); }; $('#ok').onclick = closeBox;
   }
 }

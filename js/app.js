@@ -177,10 +177,10 @@ function stars(best) {
 }
 function ring(pct, label) {
   const r = 46, c = 2 * Math.PI * r, p = Math.min(1, pct);
-  return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" fill="none" stroke="#e3e7f0" stroke-width="10"/>
+  return `<svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" fill="none" style="stroke:var(--line)" stroke-width="10"/>
     <circle cx="55" cy="55" r="${r}" fill="none" stroke="#4f6df5" stroke-width="10" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 55 55)"/>
-    <text x="55" y="60" text-anchor="middle" font-size="16" fill="#1d2433">${label}</text></svg>`;
+    <text x="55" y="60" text-anchor="middle" font-size="16" style="fill:var(--text)">${label}</text></svg>`;
 }
 function nextLesson() {
   const lv = LESSONS.filter((l) => l.level === S.level);
@@ -248,7 +248,7 @@ function viewLessons() {
   main.innerHTML = `<h1>Lições</h1><p class="sub">Todos os níveis estão liberados. Faça ≥ 90% para ganhar 3 estrelas — e peça à IA uma lição sobre qualquer assunto.</p>
     <div class="tabs">${LEVELS.map((l) => `<button class="tab ${l.id === lessonTab ? 'active' : ''}" data-l="${l.id}">${l.id} · ${l.name}</button>`).join('')}
       <button class="tab ${lessonTab === 'ai' ? 'active' : ''}" data-l="ai">✨ Minhas lições IA (${S.custom.length})</button></div>
-    <div class="card" style="background:linear-gradient(135deg,#eef1ff,#f6efff)"><b>✨ Lição com IA no nível ${genLevel}</b>
+    <div class="card" style="background:linear-gradient(135deg,var(--soft),var(--subtle))"><b>✨ Lição com IA no nível ${genLevel}</b>
       <p class="sub" style="margin:4px 0 10px">Digite um assunto de gramática ou vocabulário (ex: <i>phrasal verbs, pedir comida, reuniões de trabalho, passado perfeito</i>).</p>
       <div class="row"><input class="txt" id="aitopic" placeholder="Qual assunto você quer aprender?" style="flex:1;min-width:200px"><button class="btn" id="aigen">Gerar lição</button></div>
       <div class="hint" id="aist"></div></div>
@@ -484,8 +484,8 @@ function finishSession() {
   // nível dinâmico: sugere subir/descer conforme o desempenho recente
   if (S.recent.length >= 10) {
     const acc = S.recent.filter(Boolean).length / S.recent.length, i = levelIdx(S.level);
-    if (acc >= 0.85 && i < LEVELS.length - 1) up = `<div class="card" style="background:#e6f7ef"><b>🚀 Você está mandando bem (${Math.round(acc * 100)}% de acertos recentes)!</b><p class="sub">Que tal subir para o nível ${LEVELS[i + 1].id} (${LEVELS[i + 1].name})?</p><button class="btn" id="lvup">Subir para ${LEVELS[i + 1].id}</button></div>`;
-    else if (acc < 0.5 && i > 0) up = `<div class="card" style="background:#fff5e0"><b>📚 Os acertos recentes estão em ${Math.round(acc * 100)}%.</b><p class="sub">Voltar para ${LEVELS[i - 1].id} ajuda a firmar a base — mas você decide.</p><button class="btn sec" id="lvdown">Voltar para ${LEVELS[i - 1].id}</button></div>`;
+    if (acc >= 0.85 && i < LEVELS.length - 1) up = `<div class="card" style="background:var(--ok-bg)"><b>🚀 Você está mandando bem (${Math.round(acc * 100)}% de acertos recentes)!</b><p class="sub">Que tal subir para o nível ${LEVELS[i + 1].id} (${LEVELS[i + 1].name})?</p><button class="btn" id="lvup">Subir para ${LEVELS[i + 1].id}</button></div>`;
+    else if (acc < 0.5 && i > 0) up = `<div class="card" style="background:var(--warn-bg)"><b>📚 Os acertos recentes estão em ${Math.round(acc * 100)}%.</b><p class="sub">Voltar para ${LEVELS[i - 1].id} ajuda a firmar a base — mas você decide.</p><button class="btn sec" id="lvdown">Voltar para ${LEVELS[i - 1].id}</button></div>`;
   }
   main.innerHTML = `<div class="card" style="text-align:center"><div class="big-num">${pct}%</div><h2 style="margin:8px 0">${msg}</h2>
     <p class="sub">${sess.correct} de ${total} corretas · +${sess.xp + bonus} XP${bonus ? ' (bônus de 100%!)' : ''}</p>
