@@ -1,11 +1,11 @@
 'use strict';
 /* ===== Trilha (módulos e unidades), domínio por assunto e a etapa de produção da aula ===== */
 const TRAIL = {
-  A1: [['Primeiros passos', ['a1-be', 'a1-this', 'a1-articles', 'r:a1-meet']], ['Minha rotina', ['a1-present', 'a1-wh', 'a1-prep', 'r:a1-day']], ['Ao meu redor', ['a1-there', 'a1-can']]],
-  A2: [['Falando do passado', ['a2-past', 'a2-pastcont', 'r:a2-trip']], ['Agora e no futuro', ['a2-continuous', 'a2-will']], ['Descrevendo o mundo', ['a2-comparatives', 'a2-quant', 'a2-freq', 'a2-tooenough', 'r:a2-flat']]],
-  B1: [['Experiências', ['b1-perfect', 'b1-pastperfect', 'b1-usedto', 'r:b1-job']], ['Opinião e possibilidade', ['b1-modals', 'b1-conditional', 'b2-passive']], ['Frases mais longas', ['b1-reported', 'b1-relative', 'b1-gerund', 'r:b1-habits']]],
-  B2: [['Hipóteses', ['b2-conditionals', 'b2-wish', 'b2-deduction', 'r:b2-remote']], ['Relatar e argumentar', ['b2-reportedq', 'b2-linkers']], ['Inglês mais natural', ['b2-phrasal', 'b2-passive2', 'r:b2-city']]],
-  C1: [['Ênfase e estilo', ['c1-inversion', 'c1-cleft', 'r:c1-attention']], ['Registro e nuance', ['c1-mixed', 'c1-phrasal', 'r:c1-language']]],
+  A1: [['Primeiros passos', ['a1-alphabet', 'a1-pronouns', 'a1-be', 'a1-this', 'a1-articles', 'r:a1-meet']], ['Minha rotina', ['a1-present', 'a1-wh', 'a1-prep', 'r:a1-day']], ['Ao meu redor', ['a1-there', 'a1-can']]],
+  A2: [['Falando do passado', ['a2-past', 'a2-pastcont', 'r:a2-trip']], ['Agora e no futuro', ['a2-continuous', 'a2-will', 'a2-haveto']], ['Descrevendo o mundo', ['a2-comparatives', 'a2-place', 'a2-quant', 'a2-freq', 'a2-tooenough', 'r:a2-flat']]],
+  B1: [['Experiências', ['b1-perfect', 'b1-perfcont', 'b1-pastperfect', 'b1-usedto', 'r:b1-job']], ['Opinião e possibilidade', ['b1-modals', 'b1-conditional', 'b2-passive', 'b1-phrasal']], ['Frases mais longas', ['b1-reported', 'b1-relative', 'b1-gerund', 'r:b1-habits']]],
+  B2: [['Hipóteses', ['b2-conditionals', 'b2-future', 'b2-wish', 'b2-deduction', 'r:b2-remote']], ['Relatar e argumentar', ['b2-reportedq', 'b2-linkers', 'b2-opinion', 'b2-business']], ['Inglês mais natural', ['b2-phrasal', 'b2-passive2', 'r:b2-city']]],
+  C1: [['Ênfase e estilo', ['c1-inversion', 'c1-cleft', 'c1-ellipsis', 'r:c1-attention']], ['Registro e nuance', ['c1-mixed', 'c1-phrasal', 'r:c1-language']], ['Argumentação e fluência', ['c1-hedging', 'c1-register', 'c1-argument', 'c1-idioms']]],
 };
 
 /* ---------- domínio por assunto (últimas 12 respostas de cada lição) ---------- */

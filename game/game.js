@@ -153,7 +153,7 @@ function startTask(id) {
   const t = taskById(id); if (!t || !isUnlocked(t)) return;
   if (mapOf(t) !== world) setView(t.world, sceneOfLv(t.lv));
   R ={ task: t, step: 0, got: new Set(), searched: new Set(), found: [], counts: {} };
-  renderBanner(); renderBoard(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderBanner(); renderBoard(); $('#banner').scrollIntoView({ behavior: 'smooth', block: 'start' }); // barra da tarefa + mapa visíveis
 }
 function reqText() {
   const t = R.task;

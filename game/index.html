@@ -36,7 +36,7 @@
   .scn summary { cursor:pointer; font-weight:700; color:var(--primary-d); }
   .scn .row { margin:8px 0; } .scn-i { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
   canvas { width:100%; display:block; background:#5aa856; border-radius:var(--radius); box-shadow:var(--shadow); touch-action:none; }
-  .banner { position:absolute; left:12px; right:12px; top:12px; background:rgba(255,255,255,.97); border-radius:14px; padding:8px 12px; display:none; gap:10px; align-items:center; box-shadow:var(--shadow); font-size:.92rem; }
+  .banner { scroll-margin-top:72px; background:var(--card); border:2px solid var(--primary); margin-bottom:12px; border-radius:14px; padding:8px 12px; display:none; gap:10px; align-items:center; box-shadow:var(--shadow); font-size:.92rem; }
   .banner .tx { flex:1; } .banner .en { font-weight:700; }
   .banner .pt { color:var(--muted); font-size:.82rem; display:none; margin-top:2px; }
   .banner.showpt .pt { display:block; }
@@ -157,9 +157,9 @@
     <div class="row"><input id="scn-in" maxlength="60" placeholder="Ex.: aeroporto"><button class="btn pri" id="scn-go">Gerar</button></div>
     <div class="hint" id="scn-st"></div><div id="scn-list"></div>
   </details>
+  <div class="banner" id="banner"></div>
   <div class="stage">
     <canvas id="cv" width="768" height="448"></canvas>
-    <div class="banner" id="banner"></div>
     <div class="toast" id="toast"></div>
     <div class="prompt" id="prompt"></div>
   </div>
