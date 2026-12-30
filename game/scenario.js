@@ -89,12 +89,14 @@ function registerScenario(sc) {
     delete MI[k];
   });
   FLAVOR[sc.id] = fl; ENEMIES[sc.id] = ENEMIES[fl]; LOOT[sc.id] = LOOT[fl];
+  applyStory(sc); // personagens antes das outras tarefas, para nada cair em cima deles
   fillTheme(sc.id); sortTasks();
 }
 function unregisterScenario(id) {
   for (let i = ALL_TASKS.length - 1; i >= 0; i--) if (ALL_TASKS[i].world === id) ALL_TASKS.splice(i, 1);
   [id, id + '2'].forEach((k) => { delete WORLD_DEFS[k]; delete BUILT[k]; delete ZONE_POOL[k]; delete MI[k]; delete handCoords[k]; });
   delete FLAVOR[id]; delete ENEMIES[id]; delete LOOT[id];
+  removeStory(id);
 }
 const loadScenarios = () => { try { return JSON.parse(localStorage.getItem(SCN_KEY)) || []; } catch { return []; } };
 const saveScenarios = (a) => localStorage.setItem(SCN_KEY, JSON.stringify(a));
@@ -131,13 +133,27 @@ async function requestScenario(topic, onStatus) {
   }
 }
 
+/** Acrescenta a história a um cenário (novo ou antigo), recriando as tarefas. */
+async function addStory(sc, onStatus) {
+  const story = await requestStory(sc, onStatus);
+  unregisterScenario(sc.id); sc.story = story; registerScenario(sc);
+  saveScenarios(loadScenarios().map((x) => (x.id === sc.id ? sc : x))); applyThemeWords(themeId);
+}
+
 /* ---------- painel na página ---------- */
 function renderScnUI() {
   const list = loadScenarios(), esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   $('#scn-list').innerHTML = list.length
-    ? list.map((s) => `<div class="scn-i"><span>${esc2(s.emoji)} <b>${esc2(s.name)}</b> <small>${s.flavor === 'fantasy' ? 'fantasia' : 'trabalho'} · 2 fases</small></span><span><button class="btn sm" data-open="${s.id}">Abrir</button> <button class="btn sm" data-del="${s.id}" title="Excluir">🗑️</button></span></div>`).join('')
+    ? list.map((s) => `<div class="scn-i"><span>${esc2(s.emoji)} <b>${esc2(s.name)}</b> <small>${s.flavor === 'fantasy' ? 'fantasia' : 'trabalho'} · 2 fases</small></span><span>${s.story ? '' : `<button class="btn sm pri" data-story="${s.id}">✨ Criar missões</button> `}<button class="btn sm" data-open="${s.id}">Abrir</button> <button class="btn sm" data-del="${s.id}" title="Excluir">🗑️</button></span></div>`).join('')
     : '<div class="hint">Nenhum cenário criado ainda.</div>';
   document.querySelectorAll('#scn-list [data-open]').forEach((b) => (b.onclick = () => { setView(b.dataset.open, 0); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+  document.querySelectorAll('#scn-list [data-story]').forEach((b) => (b.onclick = async () => {
+    const st = $('#scn-st'), s = loadScenarios().find((x) => x.id === b.dataset.story); if (!s) return;
+    if (!LLM.ready) return (st.textContent = '⚠️ Configure um provedor de IA em Config (no app principal).');
+    b.disabled = true;
+    try { await addStory(s, (m) => (st.textContent = m)); st.textContent = `✅ Missões criadas em "${s.name}"!`; renderScnUI(); setView(s.id, 0); }
+    catch (e) { st.textContent = '⚠️ ' + e.message; b.disabled = false; }
+  }));
   document.querySelectorAll('#scn-list [data-del]').forEach((b) => (b.onclick = () => {
     const s = loadScenarios().find((x) => x.id === b.dataset.del); if (!s || !confirm(`Excluir o cenário "${s.name}"? O progresso dele será perdido.`)) return;
     saveScenarios(loadScenarios().filter((x) => x.id !== s.id)); const was = theme === s.id; unregisterScenario(s.id);
@@ -155,8 +171,11 @@ function initScnUI() {
     $('#scn-go').disabled = true;
     try {
       const sc = await requestScenario(topic, (m) => (st.textContent = m));
+      // as missões principais vêm num segundo pedido; se falhar, o cenário fica salvo e dá para tentar de novo
+      let problem = '';
+      try { sc.story = await requestStory(sc, (m) => (st.textContent = m)); } catch (e) { problem = ` Faltaram as missões (${e.message}). Use o botão “Criar missões”.`; }
       registerScenario(sc); saveScenarios(loadScenarios().concat([sc])); applyThemeWords(themeId);
-      st.textContent = `✅ Cenário "${sc.name}" criado!`; $('#scn-in').value = ''; renderScnUI(); setView(sc.id, 0);
+      st.textContent = `✅ Cenário "${sc.name}" criado!${problem}`; $('#scn-in').value = ''; renderScnUI(); setView(sc.id, 0);
       toast(`✨ <b>${sc.emoji} ${sc.name}</b><br>Cenário novo com 2 fases e 15 tarefas por nível.`, 'ok');
     } catch (e) { st.textContent = '⚠️ ' + e.message; }
     $('#scn-go').disabled = false;

@@ -366,15 +366,13 @@ function renderBattle() {
 }
 function updBars() { $('#hearts').textContent = '❤️'.repeat(B.hearts) + '🖤'.repeat(3 - B.hearts); $('#foehp').style.width = (B.hp / B.max * 100) + '%'; }
 function pickQ(kind) {
-  const arr = BATTLE[(FLAVOR[B.t.world] === 'office' ? 'office' : '') + B.t.lv][kind]; if (B.used[kind].length >= arr.length) B.used[kind] = [];
-  let i; do { i = Math.floor(Math.random() * arr.length); } while (B.used[kind].includes(i)); B.used[kind].push(i);
-  const [q0, ok, w1, w2, why] = arr[i], en = B.t.enemy.en, q = en ? q0.replace(/^The [A-Za-z ]+? says/, 'The ' + en + ' says') : q0; return { q, why, opts: shuffle([{ t: ok, ok: 1 }, { t: w1 }, { t: w2 }]) };
+  const [q0, ok, w1, w2, why] = drawQuestion(battleBank(B.t.world, B.t.lv, kind)), en = B.t.enemy.en, q = en ? q0.replace(/^The [A-Za-z ]+? says/, 'The ' + en + ' says') : q0; return { q, why, opts: shuffle([{ t: ok, ok: 1 }, { t: w1 }, { t: w2 }]) };
 }
 function nextQ() {
   B.q = pickQ(B.phase); $('#log').innerHTML = '';
   const atk = B.phase === 'atk';
   $('#phase').className = 'phase ' + B.phase; $('#phase').textContent = atk ? '⚔️ SEU ATAQUE — acerte a frase para golpear!' : '🛡️ DEFESA — o inimigo ataca! Responda certo para bloquear.';
-  $('#qt').textContent = B.q.q; if (!atk) say(B.q.q.replace(/^.*?says:\s*/, '').replace(/"/g, ''));
+  $('#qt').textContent = B.q.q; if (!atk && /says:/.test(B.q.q)) say(B.q.q.replace(/^.*?says:\s*/, '').replace(/"/g, ''));
   $('#ctrl').innerHTML = B.q.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o.t)}</button>`).join('');
   $('#ctrl').querySelectorAll('.opt').forEach((b) => (b.onclick = () => answerB(+b.dataset.i)));
 }

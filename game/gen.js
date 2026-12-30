@@ -95,9 +95,20 @@ function itemText(sel, lv, r) {
   const A1 = [`Get ${L}.`, `Bring me ${L}.`, `Take ${L}.`], A2 = [`Get ${L}, please.`, `I need ${L} for the meeting.`], B1 = [`Could you bring me ${L}? I need them for the meeting.`, `I would like you to pick up ${L}, please.`],
     B2 = [`Would you mind fetching ${L}? I'd appreciate it if you could be quick.`, `If you have a moment, could you collect ${L} for me?`],
     C1 = [`Should you happen to pass by, I'd be grateful if you could fetch ${L}; I'm rather pressed for time.`, `Were it not too much trouble, would you be so kind as to collect ${L}?`];
+  A1.push(`I want ${L}.`, `Please find ${L}.`);
+  A2.push(`Can you get ${L} for me?`, `We forgot ${L}. Go and get it, please.`, `Please pick up ${L} before lunch.`);
+  B1.push(`We have run out of a few things, so could you get ${L}?`, `Before you leave, please make sure you collect ${L}.`);
+  B2.push(`I was wondering whether you could track down ${L} for me.`, `It would be a great help if you picked up ${L}.`);
+  C1.push(`I hate to impose, but would you mind tracking down ${L} at your earliest convenience?`);
   const set = { A1, A2, B1, B2, C1 }[lv];
   return { en: set[Math.floor(r() * set.length)], pt: `Traga: ${joinPt(pt)}.` };
 }
+/** Varia o título conforme a posição da tarefa e o nível, para os quadros não parecerem iguais. */
+const vary = (list, lv, k) => list[(LV.indexOf(lv) * 3 + k) % list.length];
+const FETCH_TITLES = ['Encomenda', 'Lista de pedidos', 'Entrega urgente', 'Favor rápido', 'Preparativos', 'Está faltando', 'Reposição'];
+const GOTO_TITLES = ['Percurso', 'Ronda', 'Visita guiada', 'Mensageiro', 'Inspeção', 'Caminho certo', 'Passeio'];
+const SEARCH_TITLES = ['Achados e perdidos', 'Onde foi parar?', 'Caça ao objeto', 'Gaveta vazia', 'Investigação', 'Esquecidos', 'Pistas'];
+
 function genFetch(theme, lv, k) {
   const key = mapKey(theme, lv), r = rngFor(`f|${key}|${lv}|${k}`), zp = ZONE_POOL[key];
   const zones = Object.keys(zp), z = zones[Math.floor(r() * zones.length)], pool = POOLS[zp[z]];
@@ -109,13 +120,21 @@ function genFetch(theme, lv, k) {
   sel.forEach((s) => { want[s.it[0]] = s.n; for (let n = 0; n < s.n; n++) { const [x, y] = free[i++]; items.push({ en: s.it[0], em: s.it[1], x, y }); } });
   chosen.slice(nTypes).forEach((it) => { const [x, y] = free[i++]; items.push({ en: it[0], em: it[1], x, y }); });
   const tx = itemText(sel, lv, r), zn = WORLD_DEFS[key].zones.find((q) => q.id === z).en;
-  return { id: `g_${key}_${lv}_f${k}`, world: theme, lv, type: 'fetch', title: `Buscar itens (${zn})`, en: tx.en, pt: tx.pt, want, items };
+  return { id: `g_${key}_${lv}_f${k}`, world: theme, lv, type: 'fetch', title: `${vary(FETCH_TITLES, lv, k)} (${zn})`, en: tx.en, pt: tx.pt, want, items };
 }
 function genGoto(theme, lv, k) {
   const key = mapKey(theme, lv), r = rngFor(`g|${key}|${lv}|${k}`), zs = WORLD_DEFS[key].zones.filter((z) => z.label !== false);
   const n = lv === 'A1' ? 2 : 3, order = pickN(zs, n, r), say = order.map((z) => zsay(z.en));
-  const T3 = { A1: `Go to ${say[0]}. Then go to ${say[1]}.`, A2: `First go to ${say[0]}, then go to ${say[1]}, and finally go to ${say[2]}.`, B1: `After you visit ${say[0]}, go to ${say[1]}, and then finish in ${say[2]}.`, B2: `Having checked ${say[0]}, head to ${say[1]} and then report to ${say[2]}.`, C1: `Once you have been to ${say[0]}, proceed to ${say[1]}, whereupon you should make your way to ${say[2]}.` };
-  return { id: `g_${key}_${lv}_g${k}`, world: theme, lv, type: 'goto', title: 'Percurso', en: T3[lv], pt: 'Vá aos lugares na ordem: ' + order.map((z) => z.en).join(' → ') + '.', steps: order.map((z, i) => ({ zone: z.id, say: say[i] })) };
+  const [a, b, c] = say;
+  const T3 = {
+    A1: [`Go to ${a}. Then go to ${b}.`, `Walk to ${a}. Now walk to ${b}.`, `Please go to ${a} and then to ${b}.`],
+    A2: [`First go to ${a}, then go to ${b}, and finally go to ${c}.`, `Go to ${a} before you go to ${b}. Finish in ${c}.`, `Can you check ${a}, ${b} and then ${c}, please?`],
+    B1: [`After you visit ${a}, go to ${b}, and then finish in ${c}.`, `If you have time, pass by ${a}, continue to ${b} and end up in ${c}.`, `You should start in ${a}, carry on to ${b} and finally drop by ${c}.`],
+    B2: [`Having checked ${a}, head to ${b} and then report to ${c}.`, `Once ${a} has been checked, make your way to ${b}; ${c} comes last.`, `Before reporting to ${c}, you are supposed to stop by ${a} and then ${b}.`],
+    C1: [`Once you have been to ${a}, proceed to ${b}, whereupon you should make your way to ${c}.`, `Only after calling at ${a} should you move on to ${b}, leaving ${c} until last.`, `Were you to begin at ${a}, you could then work your way through ${b} to ${c}.`],
+  };
+
+  return { id: `g_${key}_${lv}_g${k}`, world: theme, lv, type: 'goto', title: vary(GOTO_TITLES, lv, k), en: vary(T3[lv], lv, k), pt: 'Vá aos lugares na ordem: ' + order.map((z) => z.en).join(' → ') + '.', steps: order.map((z, i) => ({ zone: z.id, say: say[i] })) };
 }
 function genSearch(theme, lv, k) {
   const key = mapKey(theme, lv), r = rngFor(`s|${key}|${lv}|${k}`), m = info(key), wb = m.wb, free = new Set(freeTiles(key).map((p) => p.join(',')));
@@ -146,7 +165,7 @@ function genSearch(theme, lv, k) {
     else en = C.map((c, i) => `${['Should you check', 'If you were to look', 'Were you to search'][i % 3]} ${c.s ? 'beside the ' + c.s + ' in ' : 'in '}${zsay(c.z)}, you might well find ${nm(c.it)}.`).join(' ');
     pt = 'Procure: ' + C.map((c) => `${c.it[2]} (${c.s ? 'perto de ' + c.s + ', ' : ''}${c.z})`).join('; ') + '.';
   }
-  return { id: `g_${key}_${lv}_s${k}`, world: theme, lv, type: 'search', title: 'Procure objetos', en, pt, showSpots: show, want: names, spots };
+  return { id: `g_${key}_${lv}_s${k}`, world: theme, lv, type: 'search', title: vary(SEARCH_TITLES, lv, k), en, pt, showSpots: show, want: names, spots };
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 function genBattle(theme, lv, k, existingN) {
