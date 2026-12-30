@@ -35,7 +35,7 @@ async function aiReading(topic, level) {
 }
 
 function viewReading(id) {
-  const all = [...readLS(AI_READ_KEY), ...COMMUNITY.reading, ...READINGS];
+  const all = [...readLS(AI_READ_KEY), ...READINGS];
   const t = id && all.find((x) => x.id === id);
   if (t) return readText(t);
   main.innerHTML = `<h1>Leitura 📖</h1><p class="sub">Textos por nível com perguntas. Selecione uma palavra para traduzir e salvar no caderno.</p>

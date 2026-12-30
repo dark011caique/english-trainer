@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Modo Clipe: ouvir e completar as lacunas enquanto o vídeo toca.
-   A letra/legenda é colada pela própria pessoa e fica só neste navegador (não vai para a Comunidade). ===== */
+   A letra/legenda é colada pela própria pessoa e fica só neste navegador. ===== */
 const CLIP_KEY = 'et.clips';
 const CLIP = { seq: 0, timer: null, player: null, url: '', keys: null, draft: null };
 /** Aviso fixo (não some sozinho) quando o vídeo não toca, com o caminho para trocar sem perder a letra. */

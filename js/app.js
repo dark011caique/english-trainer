@@ -15,7 +15,7 @@ const DEFAULTS = {
   themes: [],             // temas de vocabulário gerados por IA
   recent: [],             // últimas respostas (true/false) p/ sugerir nível
 };
-const ALL = () => LESSONS.concat(S.custom || [], COMMUNITY.lesson); // inclui as lições aprovadas da comunidade
+const ALL = () => LESSONS.concat(S.custom || []);
 
 function loadState() {
   try {
@@ -152,7 +152,7 @@ function go(view, arg) {
   if (typeof chat !== 'undefined') { chat.active = false; stopListen(true); }
   current = view;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.v === view));
-  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: viewReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames, trail: viewTrail, clip: viewClip, community: viewCommunity, reading: viewReading, produce: viewProduce, material: viewMaterial, shorts: viewShorts, sim: viewSim, notebook: viewNotebook, essay: viewEssay, report: viewReport }[view])(arg);
+  ({ home: viewHome, lessons: viewLessons, lesson: viewLesson, review: viewReview, progress: viewProgress, settings: viewSettings, placement: startPlacement, chat: viewChat, games: viewGames, trail: viewTrail, clip: viewClip, reading: viewReading, produce: viewProduce, material: viewMaterial, shorts: viewShorts, sim: viewSim, notebook: viewNotebook, essay: viewEssay, report: viewReport }[view])(arg);
   window.scrollTo(0, 0);
   updateChips();
 }
@@ -254,7 +254,7 @@ function viewLessons() {
       <div class="hint" id="aist"></div></div>
     ${ALL().filter((l) => (lessonTab === 'ai' ? l.ai : l.level === lessonTab)).map((l) => {
       const p = S.lessons[l.id];
-      return `<div class="card lesson-item" data-id="${l.id}"><div><div style="font-weight:800">${esc(l.title)} ${l.ai ? `<span class="badge ${l.level}">${l.level}</span>` : ''}${l.community ? ' <span class="rec-tag">👥 COMUNIDADE</span>' : ''}</div>
+      return `<div class="card lesson-item" data-id="${l.id}"><div><div style="font-weight:800">${esc(l.title)} ${l.ai ? `<span class="badge ${l.level}">${l.level}</span>` : ''}</div>
         <div class="sub" style="margin:0">${p ? `Melhor: ${p.best}% · ${p.attempts} tentativa(s)` : 'Ainda não feita'}${nl && nl.id === l.id ? ' · <span class="rec-tag">RECOMENDADA</span>' : ''}</div></div>
         <div class="spacer"></div>${stars(p?.best ?? -1)}${l.ai ? `<button class="icon-btn" data-del="${l.id}" title="Apagar esta lição">🗑</button>` : ''}</div>`;
     }).join('') || `<div class="card empty">${lessonTab === 'ai' ? 'Você ainda não gerou lições com IA. Digite um assunto acima! ✨' : 'Ainda não há lições prontas neste nível. Gere a primeira com a IA acima! ✨'}</div>`}`;
@@ -666,4 +666,4 @@ function viewSettings() {
   $('#reset').onclick = () => { if (confirm('Apagar TODO o progresso? Isso não pode ser desfeito.')) { S = structuredClone(DEFAULTS); save(); clearExtras(); go('home'); } };
 }
 
-go(['home', 'lessons', 'chat', 'games', 'material', 'shorts', 'sim', 'trail', 'reading', 'clip', 'community', 'notebook', 'essay', 'report', 'review', 'progress', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+go(['home', 'lessons', 'chat', 'games', 'material', 'shorts', 'sim', 'trail', 'reading', 'clip', 'notebook', 'essay', 'report', 'review', 'progress', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');

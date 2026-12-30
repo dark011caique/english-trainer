@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Backup completo. As chaves de IA e de voz (et.llm, et.tts, et.key) NUNCA entram. ===== */
-const BACKUP_KEYS = ['et.shorts', 'et.sims', 'et.scenarios', 'et.game', 'et.srs', 'et.log', 'et.readings', 'et.errors', 'et.community', 'et.clips'];
+const BACKUP_KEYS = ['et.shorts', 'et.sims', 'et.scenarios', 'et.game', 'et.srs', 'et.log', 'et.readings', 'et.errors', 'et.clips'];
 
 function buildBackup() {
   const data = {};
