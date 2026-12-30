@@ -47,7 +47,7 @@ const EXTRA = [
     [it('sword', '🗡️', 10, 12), it('shield', '🛡️', 11, 12), it('bow', '🏹', 12, 12), it('axe', '🪓', 13, 12)]),
   { id: 'rg1', world: 'rpg', lv: 'A1', type: 'goto', title: 'Conheça a vila', en: 'Go to the fountain. Then go to the inn.', pt: 'Vá até a fonte. Depois vá até a estalagem.', steps: [{ zone: 'fountain', say: 'the fountain' }, { zone: 'inn', say: 'the inn' }] },
   { id: 'rs1', world: 'rpg', lv: 'A1', type: 'search', title: 'Tesouros na floresta', en: 'Find the key, the coin and the red mushroom in the forest.', pt: 'Encontre a chave, a moeda e o cogumelo vermelho na floresta.', showSpots: true, want: ['key', 'coin', 'red mushroom'],
-    spots: [sp('key', '🔑', 4, 10), sp('coin', '🪙', 6, 10), sp('red mushroom', '🍄', 3, 12), sp('stick', '🪵', 5, 12), sp('acorn', '🌰', 5, 11)] },
+    spots: [sp('key', '🔑', 4, 10), sp('coin', '💰', 6, 10), sp('red mushroom', '🍄', 3, 12), sp('stick', '🌿', 5, 12), sp('acorn', '🌰', 5, 11)] },
   { id: 'rb1', world: 'rpg', lv: 'A1', type: 'battle', title: 'Slime na estrada', en: 'A slime is on the road. Defeat it!', pt: 'Um slime está na estrada. Derrote-o!', enemy: { em: '🟢', name: 'Slime', x: 6, y: 7, hp: 3 } },
   // A2
   fetchT('rf3', 'rpg', 'A2', 'Poções e mapa', 'Buy two potions and a map.', 'Compre duas poções e um mapa.', { potion: 2, map: 1 },
@@ -55,8 +55,8 @@ const EXTRA = [
   { id: 'rb2', world: 'rpg', lv: 'A2', type: 'battle', title: 'O goblin ladrão', en: 'A goblin is stealing from travelers. Stop him!', pt: 'Um goblin está roubando viajantes. Pare-o!', enemy: { em: '👺', name: 'Goblin', x: 20, y: 7, hp: 3 } },
   // B1
   { id: 'rs3', world: 'rpg', lv: 'B1', type: 'search', title: 'Pistas com preposições', en: 'The ring is next to the fountain. The letter is between the market stalls. The key is in front of the inn.', pt: 'O anel está ao lado da fonte. A carta está entre as barracas do mercado. A chave está na frente da estalagem.', showSpots: false, want: ['ring', 'letter', 'key'],
-    spots: [sp('ring', '💍', 11, 6), sp('letter', '✉️', 4, 2), sp('key', '🔑', 19, 11), sp('boot', '🥾', 7, 6), sp('coin', '🪙', 21, 7), sp('hammer', '🔨', 9, 12), sp('mushroom', '🍄', 5, 11)] },
-  { id: 'rb3', world: 'rpg', lv: 'B1', type: 'battle', title: 'O troll da floresta', en: 'A troll blocks the forest path. Defeat it!', pt: 'Um troll bloqueia a trilha da floresta. Derrote-o!', enemy: { em: '🧌', name: 'Troll', x: 8, y: 12, hp: 4 } },
+    spots: [sp('ring', '💍', 11, 6), sp('letter', '✉️', 4, 2), sp('key', '🔑', 19, 11), sp('boot', '🥾', 7, 6), sp('coin', '💰', 21, 7), sp('hammer', '🔨', 9, 12), sp('mushroom', '🍄', 5, 11)] },
+  { id: 'rb3', world: 'rpg', lv: 'B1', type: 'battle', title: 'O troll da floresta', en: 'A troll blocks the forest path. Defeat it!', pt: 'Um troll bloqueia a trilha da floresta. Derrote-o!', enemy: { em: '👹', name: 'Troll', x: 8, y: 12, hp: 4 } },
 ];
 
 /** Todas as tarefas: conversas (derivadas de QUESTS) + EXTRA. */

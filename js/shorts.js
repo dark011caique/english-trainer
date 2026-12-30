@@ -111,7 +111,7 @@ const shortsProgress = () => `Concluídos no ${S.level}: ${shortsDone(S.level)} 
 
 function viewShorts(arg) {
   SH.seq++;
-  SH.list = [...shortModule(S.level), ...loadShorts().filter((s) => s.level === S.level)]; // só o nível escolhido no topo
+  SH.list = [...shortModule(S.level), ...[...COMMUNITY.short, ...loadShorts()].filter((s) => s.level === S.level)]; // só o nível escolhido no topo
   if (SH.level !== S.level) { SH.level = S.level; SH.i = Math.max(0, SH.list.findIndex((s) => !S.shortsDone?.[s.id])); } // continua de onde parou
   if (arg?.id) SH.i = Math.max(0, SH.list.findIndex((s) => s.id === arg.id));
   SH.i = ((SH.i % SH.list.length) + SH.list.length) % SH.list.length;

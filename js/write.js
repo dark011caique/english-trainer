@@ -50,7 +50,7 @@ function viewEssay() {
 }
 
 /* ---------- relatório ---------- */
-const TYPE_NAMES = { lesson: 'Lição', review: 'Revisão', training: 'Treino', short: 'Short', video: 'Vídeo', sim: 'Simulação', essay: 'Redação', material: 'Material', produce: 'Frases da aula', reading: 'Leitura', words: 'Palavras' };
+const TYPE_NAMES = { lesson: 'Lição', review: 'Revisão', training: 'Treino', short: 'Short', video: 'Vídeo', sim: 'Simulação', essay: 'Redação', material: 'Material', produce: 'Frases da aula', reading: 'Leitura', words: 'Palavras', clip: 'Clipe' };
 const brDate = (d) => d.split('-').reverse().join('/');
 
 function buildReport(days) {

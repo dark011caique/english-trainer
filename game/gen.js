@@ -69,21 +69,21 @@ const POOLS = {
   techO: [['laptop', '💻', 'notebook'], ['mouse', '🖱️', 'mouse'], ['keyboard', '⌨️', 'teclado'], ['charger', '🔌', 'carregador'], ['headphones', '🎧', 'fones', 0, 1], ['phone', '📱', 'celular'], ['camera', '📷', 'câmera'], ['battery', '🔋', 'bateria'], ['USB drive', '💾', 'pen drive'], ['monitor', '🖥️', 'monitor']],
   foodR: [['apple', '🍎', 'maçã'], ['bread', '🍞', 'pão', 1], ['cheese', '🧀', 'queijo', 1], ['fish', '🐟', 'peixe'], ['carrot', '🥕', 'cenoura'], ['meat', '🍖', 'carne', 1], ['egg', '🥚', 'ovo'], ['corn', '🌽', 'milho', 1], ['grapes', '🍇', 'uvas', 0, 1], ['pear', '🍐', 'pera'], ['honey', '🍯', 'mel', 1], ['milk', '🥛', 'leite', 1]],
   gearR: [['sword', '🗡️', 'espada'], ['shield', '🛡️', 'escudo'], ['bow', '🏹', 'arco'], ['axe', '🪓', 'machado'], ['hammer', '🔨', 'martelo'], ['trident', '🔱', 'tridente'], ['helmet', '⛑️', 'capacete'], ['boots', '🥾', 'botas', 0, 1], ['ring', '💍', 'anel'], ['crown', '👑', 'coroa']],
-  lootR: [['potion', '🧪', 'poção'], ['scroll', '📜', 'pergaminho'], ['map', '🗺️', 'mapa'], ['gem', '💎', 'gema'], ['key', '🔑', 'chave'], ['book', '📖', 'livro'], ['candle', '🕯️', 'vela'], ['crystal ball', '🔮', 'bola de cristal'], ['coin', '🪙', 'moeda'], ['bag', '👝', 'bolsa']],
+  lootR: [['potion', '🧪', 'poção'], ['scroll', '📜', 'pergaminho'], ['map', '🗺️', 'mapa'], ['gem', '💎', 'gema'], ['key', '🔑', 'chave'], ['book', '📖', 'livro'], ['candle', '🕯️', 'vela'], ['crystal ball', '🔮', 'bola de cristal'], ['coin', '💰', 'moeda'], ['bag', '👝', 'bolsa']],
 };
 const ZONE_POOL = {
   office: { kitchen: 'foodO', open: 'supplyO', it: 'techO' }, office2: { cafeteria: 'foodO', exec: 'supplyO', datacenter: 'techO' },
   rpg: { market: 'foodR', blacksmith: 'gearR', inn: 'lootR' }, rpg2: { courtyard: 'foodR', armory: 'gearR', library: 'lootR' },
 };
 const LOOT = {
-  office: [['keys', '🔑', 'chaves', 0, 1], ['phone', '📱', 'celular'], ['glasses', '👓', 'óculos', 0, 1], ['watch', '⌚', 'relógio'], ['umbrella', '☂️', 'guarda-chuva'], ['badge', '🪪', 'crachá'], ['laptop', '💻', 'notebook'], ['USB drive', '💾', 'pen drive'], ['report', '📄', 'relatório'], ['charger', '🔌', 'carregador'], ['notebook', '📓', 'caderno'], ['contract', '📑', 'contrato'], ['camera', '📷', 'câmera'], ['wallet', '👛', 'carteira']],
-  rpg: [['key', '🔑', 'chave'], ['coin', '🪙', 'moeda'], ['ring', '💍', 'anel'], ['letter', '✉️', 'carta'], ['map', '🗺️', 'mapa'], ['gem', '💎', 'gema'], ['crown', '👑', 'coroa'], ['potion', '🧪', 'poção'], ['scroll', '📜', 'pergaminho'], ['book', '📖', 'livro'], ['boot', '🥾', 'bota'], ['candle', '🕯️', 'vela'], ['shield', '🛡️', 'escudo'], ['dagger', '🗡️', 'adaga']],
+  office: [['keys', '🔑', 'chaves', 0, 1], ['phone', '📱', 'celular'], ['glasses', '👓', 'óculos', 0, 1], ['watch', '⌚', 'relógio'], ['umbrella', '☂️', 'guarda-chuva'], ['badge', '📇', 'crachá'], ['laptop', '💻', 'notebook'], ['USB drive', '💾', 'pen drive'], ['report', '📄', 'relatório'], ['charger', '🔌', 'carregador'], ['notebook', '📓', 'caderno'], ['contract', '📑', 'contrato'], ['camera', '📷', 'câmera'], ['wallet', '👛', 'carteira']],
+  rpg: [['key', '🔑', 'chave'], ['coin', '💰', 'moeda'], ['ring', '💍', 'anel'], ['letter', '✉️', 'carta'], ['map', '🗺️', 'mapa'], ['gem', '💎', 'gema'], ['crown', '👑', 'coroa'], ['potion', '🧪', 'poção'], ['scroll', '📜', 'pergaminho'], ['book', '📖', 'livro'], ['boot', '🥾', 'bota'], ['candle', '🕯️', 'vela'], ['shield', '🛡️', 'escudo'], ['dagger', '🗡️', 'adaga']],
 };
 const PROP_EN = { desk: 'desk', table: 'table', counter: 'counter', coffee: 'coffee machine', fridge: 'fridge', server: 'server', sofa: 'sofa', printer: 'printer', plant: 'plant', board: 'whiteboard', stall: 'market stall', fountain: 'fountain', house: 'house', inn: 'inn', smithy: 'forge', castle: 'castle', rock: 'rock', tree: 'tree', bush: 'bush', bookshelf: 'bookshelf', throne: 'throne', pillar: 'pillar' };
 const zsay = (en) => 'the ' + en.toLowerCase();
 const ENEMIES = {
   office: { A1: [['Bug', '🐛', 'bug'], ['Virus', '🦠', 'virus']], A2: [['Spam bot', '🤖', 'spam bot'], ['Popup', '⚠️', 'popup']], B1: [['Phishing email', '📧', 'phishing email'], ['Glitch', '👾', 'glitch']], B2: [['Hacker', '🕵️', 'hacker'], ['Outage', '🔥', 'outage']], C1: [['Ransomware', '💀', 'ransomware'], ['Rogue AI', '🧠', 'rogue AI']] },
-  rpg: { A1: [['Slime', '🟢', 'slime'], ['Rat', '🐀', 'rat'], ['Snake', '🐍', 'snake']], A2: [['Goblin', '👺', 'goblin'], ['Bat', '🦇', 'bat'], ['Spider', '🕷️', 'spider']], B1: [['Troll', '🧌', 'troll'], ['Wolf', '🐺', 'wolf'], ['Skeleton', '💀', 'skeleton']], B2: [['Bandit', '🥷', 'bandit'], ['Zombie', '🧟', 'zombie'], ['Witch', '🧙', 'witch']], C1: [['Dragon', '🐉', 'dragon'], ['Ogre', '👹', 'ogre'], ['Demon', '😈', 'demon']] },
+  rpg: { A1: [['Slime', '🟢', 'slime'], ['Rat', '🐀', 'rat'], ['Snake', '🐍', 'snake']], A2: [['Goblin', '👺', 'goblin'], ['Bat', '🦇', 'bat'], ['Spider', '🕷️', 'spider']], B1: [['Troll', '👹', 'troll'], ['Wolf', '🐺', 'wolf'], ['Skeleton', '💀', 'skeleton']], B2: [['Bandit', '🕵️', 'bandit'], ['Zombie', '🧟', 'zombie'], ['Witch', '🧙', 'witch']], C1: [['Dragon', '🐉', 'dragon'], ['Ogre', '👹', 'ogre'], ['Demon', '😈', 'demon']] },
 };
 
 /* ---------- geradores por tipo ---------- */

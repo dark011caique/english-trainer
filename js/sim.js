@@ -64,7 +64,7 @@ Each step needs 2 to 5 goals with several keywords each.`;
 
 function viewSim(arg) {
   SIM.run++;
-  const all = [...loadSims(), ...BASE_SIMS], done = S.sims || {};
+  const all = [...loadSims(), ...COMMUNITY.sim, ...BASE_SIMS], done = S.sims || {};
   main.innerHTML = `<h1>Simulações 💼</h1><p class="sub">Problemas do dia a dia para você resolver em inglês: e-mails, balcão, loja, recepção, negociação.</p>
     <div class="card"><div class="row"><input class="txt" id="sm-topic" style="flex:1;min-width:180px" placeholder="Criar com IA… (ex.: farmácia, entrevista de emprego)" value="${esc(arg?.topic || '')}">
       <select id="sm-lv">${LEVELS.map((l) => `<option ${l.id === (arg?.level || S.level) ? 'selected' : ''}>${l.id}</option>`).join('')}</select><button class="btn" id="sm-gen">✨ Criar</button></div><div class="hint" id="sm-msg"></div></div>

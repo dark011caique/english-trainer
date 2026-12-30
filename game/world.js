@@ -137,7 +137,13 @@ function drawProp(c, p, time) {
     case 'server': c.fillStyle = '#1f2433'; rr(c, px + 3, py + 1, 26, 30, 3); c.fill(); for (let i = 0; i < 4; i++) { c.fillStyle = '#313852'; c.fillRect(px + 6, py + 5 + i * 6, 20, 4); const on = Math.sin(time / 300 + p.x * 3 + i * 1.7) > 0; c.fillStyle = on ? '#3dff8a' : '#1f6b44'; c.fillRect(px + 22, py + 6 + i * 6, 2, 2); } break;
     case 'sofa': shadow(c, px + pw / 2, py + 29, pw / 2 - 2, 4); c.fillStyle = '#9d3a4d'; rr(c, px + 1, py + 6, pw - 2, 22, 6); c.fill(); c.fillStyle = '#b8495e'; rr(c, px + 4, py + 12, pw - 8, 14, 4); c.fill(); c.fillStyle = '#8a2f41'; c.fillRect(px + 1, py + 10, 5, 16); c.fillRect(px + pw - 6, py + 10, 5, 16); break;
     case 'printer': shadow(c, px + 16, py + 29, 12, 3); c.fillStyle = '#cfd4de'; rr(c, px + 4, py + 10, 24, 17, 3); c.fill(); c.fillStyle = '#fff'; c.fillRect(px + 9, py + 5, 14, 7); c.fillStyle = '#6e768b'; c.fillRect(px + 8, py + 20, 16, 2); c.fillStyle = '#44d17a'; c.fillRect(px + 22, py + 14, 2, 2); break;
-    case 'plant': shadow(c, px + 16, py + 29, 9, 3); emojiAt(c, '🪴', px + 16, py + 17, 27); break;
+    case 'plant': { // desenhada à mão: o emoji de vaso não existe no Windows 10
+      shadow(c, px + 16, py + 29, 9, 3);
+      c.fillStyle = '#b5623c'; c.beginPath(); c.moveTo(px + 9, py + 20); c.lineTo(px + 23, py + 20); c.lineTo(px + 20, py + 30); c.lineTo(px + 12, py + 30); c.fill();
+      c.fillStyle = '#d07a4e'; c.fillRect(px + 8, py + 18, 16, 4);
+      [['#2f7d3a', 10, 13, 5, 8, -.6], ['#2f7d3a', 22, 13, 5, 8, .6], ['#3f9d4a', 16, 9, 5.5, 9.5, 0], ['#57b85f', 13, 15, 3.5, 6, -.3], ['#57b85f', 19, 15, 3.5, 6, .3]].forEach(([cor, x, y, rx, ry, a]) => { c.fillStyle = cor; c.beginPath(); c.ellipse(px + x, py + y, rx, ry, a, 0, 7); c.fill(); });
+      break;
+    }
     case 'board': c.fillStyle = '#8d96b3'; c.fillRect(px + 2, py + 3, 28, 22); c.fillStyle = '#fff'; c.fillRect(px + 4, py + 5, 24, 18); c.fillStyle = '#e45'; c.fillRect(px + 7, py + 9, 12, 2); c.fillStyle = '#36c'; c.fillRect(px + 7, py + 14, 16, 2); c.fillStyle = '#2a8'; c.fillRect(px + 7, py + 18, 9, 2); break;
     /* ---- RPG ---- */
     case 'tree': {

@@ -284,3 +284,39 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 .err-q { font-weight: 700; margin-bottom: 6px; }
 .err-act { margin-top: 8px; }
 .err .row input { margin: 0; }
+.clip-video, .clip-yt, .clip-yt iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; display: block; }
+/* Modo Clipe: o palco é sempre escuro, como um player */
+.clip-line { font-size: 1.5rem; font-weight: 700; text-align: center; margin: 16px 0 10px; min-height: 2.2em; }
+.clip-stage { position: relative; background: linear-gradient(180deg, #1d1b4b, #100f2a); color: #fff; border-radius: 16px; padding: 10px 12px 14px; scroll-margin-top: 72px; min-height: calc(100vh - 100px); }
+.clip-hud { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.clip-score { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.clip-meter { flex: 1; min-width: 0; font-size: .85rem; color: #c7c9f5; }
+.clip-meter .ok { color: #4ade80; } .clip-meter .bad { color: #fb7185; } .clip-meter .skip { color: #a5a8c8; }
+.clip-track { height: 6px; background: #ffffff22; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+.clip-track i { display: block; height: 100%; width: 0; background: #a78bfa; transition: width .3s; }
+.clip-bonus { font-weight: 800; border: 3px solid #a78bfa; border-radius: 50%; width: 42px; height: 42px; display: grid; place-content: center; grid-auto-flow: column; flex: none; }
+.clip-round { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: #ffffff1c; color: #fff; cursor: pointer; font-size: 1rem; }
+.clip-video, .clip-yt { width: 100%; max-width: calc(36vh * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; background: #000; border-radius: 10px; display: block; }
+.clip-yt iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; display: block; }
+.clip-voice { text-align: center; font-size: 1.3rem; padding: 34px 12px; background: #ffffff12; border-radius: 10px; }
+.clip-lyrics { text-align: center; margin-top: 8px; }
+.clip-lyrics .row-l { font-size: 1.05rem; line-height: 1.7; color: #8f92c4; }
+.clip-lyrics .row-l.cur { font-size: 1.45rem; font-weight: 700; color: #fff; }
+.clip-lyrics .dot { display: inline-block; margin: 0 6px; }
+.clip-lyrics .gap { display: inline-block; min-width: 3em; border-bottom: 3px solid #8f92c4; }
+.clip-lyrics .gap.now { border-color: #facc15; color: #facc15; }
+.clip-lyrics .gap.done { border-color: #4ade80; color: #4ade80; }
+.clip-fb { text-align: center; min-height: 1.5em; font-weight: 600; }
+.clip-nav { display: flex; justify-content: space-between; margin: 0 4px 6px; }
+.clip-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.clip-opts button { position: relative; border: 0; border-radius: 10px; padding: 14px 8px; font: inherit; font-size: 1.2rem; font-weight: 700; color: #fff; cursor: pointer; text-shadow: 0 1px 2px #0006; }
+.clip-opts button small { position: absolute; left: 10px; top: 6px; font-size: .7rem; opacity: .75; }
+.clip-opts button:disabled { opacity: .3; cursor: default; }
+.clip-opts .c0 { background: #db2777; } .clip-opts .c1 { background: #0d9488; } .clip-opts .c2 { background: #d97706; } .clip-opts .c3 { background: #4f46e5; }
+.clip-type { display: flex; gap: 8px; } .clip-type input { flex: 1; min-width: 0; }
+.clip-menu { position: absolute; inset: 0; background: #0b0a1ff2; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 5; }
+.clip-menu[hidden] { display: none; }
+.clip-menu button { background: none; border: 0; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; padding: 6px 14px; }
+.clip-menu button:hover { color: #a78bfa; }
+.clip-conf { margin-top: 16px; text-align: center; color: #c7c9f5; font-size: .9rem; }
+.clip-conf button { font-size: .95rem; border: 1px solid #ffffff33; border-radius: 8px; margin: 4px; }

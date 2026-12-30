@@ -69,7 +69,11 @@ function draw(now) {
       const by = i.y * T + 16 + Math.sin(now / 250 + k) * 2.5;
       if (i.tag) { ctx.font = 'bold 10px system-ui,sans-serif'; const w = Math.max(30, ctx.measureText(i.tag).width + 12); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1cb0f6'; ctx.lineWidth = 2; rr(ctx, i.x * T + 16 - w / 2, by - 9, w, 18, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#25506b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i.tag, i.x * T + 16, by + 1); return; }
       shadow(ctx, i.x * T + 16, i.y * T + 28, 9, 3); emojiAt(ctx, i.em, i.x * T + 16, by, 24); } }); });
-    if (R.task.type === 'search' && R.task.showSpots) R.task.spots.forEach((s, k) => { if (R.searched.has(k)) return; list.push({ y: s.y * T + 40, f: () => { ctx.globalAlpha = .6 + Math.sin(now / 220 + k * 2) * .4; emojiAt(ctx, '✨', s.x * T + 16, s.y * T + 14, 20); ctx.globalAlpha = 1; } }); });
+    // A1 e A2 veem o objeto (e reconhecem a palavra); do B1 em diante só um brilho, para achar pelas pistas
+    if (R.task.type === 'search') R.task.spots.forEach((s, k) => { if (R.searched.has(k)) return; list.push({ y: s.y * T + 40, f: () => {
+      if (LV.indexOf(R.task.lv) <= 1) { shadow(ctx, s.x * T + 16, s.y * T + 28, 9, 3); emojiAt(ctx, s.em, s.x * T + 16, s.y * T + 16 + Math.sin(now / 250 + k) * 2.5, 24); }
+      else { ctx.globalAlpha = .6 + Math.sin(now / 220 + k * 2) * .4; emojiAt(ctx, '✨', s.x * T + 16, s.y * T + 14, 20); ctx.globalAlpha = 1; }
+    } }); });
   }
   // inimigos
   enemies().forEach((e) => list.push({ y: e.y * T + T, f: () => {

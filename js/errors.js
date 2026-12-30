@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Registro único de erros (app e Aventura 2D) e a tela de Revisão ===== */
 const ERR_KEY = 'et.errors';
-const ERR_AREAS = { lesson: '📘 Lições', voice: '🎤 Treino de voz', games: '🎮 Jogos', adventure: '🗡️ Aventura 2D', chat: '🗣️ Conversa', shorts: '🎬 Shorts', video: '🎥 Vídeo', sim: '💼 Simulações', essay: '✍️ Redação', reading: '📖 Leitura', produce: '✏️ Frases da aula', words: '📒 Caderno' };
+const ERR_AREAS = { lesson: '📘 Lições', voice: '🎤 Treino de voz', games: '🎮 Jogos', adventure: '🗡️ Aventura 2D', chat: '🗣️ Conversa', shorts: '🎬 Shorts', video: '🎥 Vídeo', sim: '💼 Simulações', essay: '✍️ Redação', reading: '📖 Leitura', produce: '✏️ Frases da aula', words: '📒 Caderno', clip: '🎵 Modo Clipe' };
 
 function readErrors() { try { const v = JSON.parse(localStorage.getItem(ERR_KEY)); return Array.isArray(v) ? v : []; } catch { return []; } }
 function writeErrors(list) { try { localStorage.setItem(ERR_KEY, JSON.stringify(list.slice(0, 300))); } catch {} }
