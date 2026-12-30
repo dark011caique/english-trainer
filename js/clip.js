@@ -83,16 +83,21 @@ function loadYouTubeApi() {
 }
 function youtubePlayer(box, videoId, onError, vars = {}) {
   box.innerHTML = '<div class="clip-yt"><div></div></div>';
-  let p = null, dead = false;
+  let p = null, dead = false, cc = false;
+  // a legenda do YouTube entrega as respostas: fica desligada até a pessoa pedir
+  const applyCC = () => {
+    if (!p?.loadModule) return;
+    if (cc) { p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: 'en' }); } else p.unloadModule('captions');
+  };
   const ready = loadYouTubeApi().then(() => new Promise((resolve) => {
     if (dead) return;
     p = new YT.Player(box.querySelector('.clip-yt > div'), {
       videoId, host: 'https://www.youtube-nocookie.com', playerVars: { rel: 0, playsinline: 1, ...vars },
-      events: { onReady: resolve, onError: () => onError('Este vídeo não permite tocar fora do YouTube. Tente outro.') },
+      events: { onReady: resolve, onStateChange: (e) => { if (e.data === 1) applyCC(); }, onApiChange: () => { if (!cc) applyCC(); }, onError: () => onError('Este vídeo não permite tocar fora do YouTube. Tente outro.') },
     });
   }));
   const call = (f, ...a) => (p && p[f] ? p[f](...a) : 0);
-  return { ready, play: () => call('playVideo'), pause: () => call('pauseVideo'), seek: (t) => call('seekTo', t, true), time: () => call('getCurrentTime') || 0, rate: (r) => call('setPlaybackRate', r), playing: () => call('getPlayerState') === 1, over: () => call('getPlayerState') === 0, destroy: () => { dead = true; try { p?.destroy(); } catch {} } };
+  return { ready, play: () => call('playVideo'), pause: () => call('pauseVideo'), seek: (t) => call('seekTo', t, true), time: () => call('getCurrentTime') || 0, rate: (r) => call('setPlaybackRate', r), captions: (on) => { cc = on; applyCC(); }, playing: () => call('getPlayerState') === 1, over: () => call('getPlayerState') === 0, destroy: () => { dead = true; try { p?.destroy(); } catch {} } };
 }
 
 /* o YouTube recusa clipes de música em 127.0.0.1 */
@@ -263,12 +268,16 @@ function clipSync(clip) {
 /* ---------- modo e dificuldade ---------- */
 function clipOptions(clip) {
   clipStop();
-  main.innerHTML = `${clipHeader(clip)}<div class="card">${clip.choices?.length > 1 ? `<b>Letra</b><select class="txt" id="cl-choice">${clip.choices.map((c, i) => `<option value="${i}" ${c.lines === clip.lines ? 'selected' : ''}>${esc(c.name)} · ${c.lines.length} linhas</option>`).join('')}</select>` : ''}<b>Modo</b>
-      <div class="tabs" id="cl-mode"><button class="tab active" data-v="choose">🔘 Escolher</button><button class="tab" data-v="type">⌨️ Digitar</button><button class="tab" data-v="karaoke">🎤 Karaokê (não pausa)</button></div>
-      <b>Dificuldade</b><div class="tabs" id="cl-diff"><button class="tab" data-v="easy">Fácil</button><button class="tab active" data-v="medium">Médio</button><button class="tab" data-v="hard">Difícil</button></div>
-      <button class="btn big" id="cl-play">▶ Começar</button></div>`;
+  const card = (v, icon, name, note, on) => `<button class="tab clip-pick ${on ? 'active' : ''}" data-v="${v}"><span>${icon}</span><b>${name}</b><small>${note}</small></button>`;
+  const letter = clip.choices?.length > 1 ? `<div class="clip-field"><label for="cl-choice">Versão da letra</label><select class="txt" id="cl-choice">${clip.choices.map((c, i) => `<option value="${i}" ${c.lines === clip.lines ? 'selected' : ''}>Versão ${i + 1} · ${c.lines.length} linhas · ${esc(c.name)}</option>`).join('')}</select><div class="hint">Se a letra não bater com a música, troque aqui.</div></div>` : '';
+  main.innerHTML = `${clipHeader(clip)}<div class="card clip-setup">
+      <div class="clip-field"><label>Como você quer jogar?</label><div class="clip-picks" id="cl-mode">
+        ${card('choose', '🔘', 'Escolher', '4 opções por lacuna', true)}${card('type', '⌨️', 'Digitar', 'Escreva a palavra')}${card('karaoke', '🎤', 'Karaokê', 'Só cantar, sem pausa')}</div></div>
+      <div class="clip-field"><label>Dificuldade</label><div class="clip-picks" id="cl-diff">
+        ${card('easy', '🟢', 'Fácil', 'Menos lacunas')}${card('medium', '🟡', 'Médio', '1 por linha', true)}${card('hard', '🔴', 'Difícil', '2 por linha')}</div></div>
+      ${letter}<button class="btn big clip-go" id="cl-play">▶ Começar</button></div>`;
   $('#cl-back').onclick = () => go('clip');
-  main.querySelectorAll('#cl-mode .tab, #cl-diff .tab').forEach((b) => (b.onclick = () => { b.parentElement.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b)); }));
+  main.querySelectorAll('.clip-pick').forEach((b) => (b.onclick = () => { b.parentElement.querySelectorAll('.clip-pick').forEach((x) => x.classList.toggle('active', x === b)); }));
   if ($('#cl-choice')) $('#cl-choice').onchange = (e) => (clip.lines = clip.choices[e.target.value].lines);
   $('#cl-play').onclick = () => saveClip(clip) || clipPlay(clip, $('#cl-mode .active').dataset.v, $('#cl-diff .active').dataset.v);
 }
@@ -290,7 +299,7 @@ function clipPlay(clip, mode, difficulty) {
       <div class="clip-meter"><div>${total ? 'LACUNAS <b id="cl-left"></b> <span class="ok">● <b id="cl-hits">0</b></span> <span class="bad">● <b id="cl-wrong">0</b></span> <span class="skip">● <b id="cl-skipped">0</b></span>' : esc(clip.title)}</div>
         <div class="clip-track"><i id="cl-bar"></i></div></div>
       <div class="clip-bonus" title="Multiplicador de pontos">×<b id="cl-bonus">1</b></div>
-      <button class="clip-round" id="cl-pause" title="Pausar (Esc)">⏸</button></div>
+      ${clip.yt ? '<button class="clip-round clip-cc" id="cl-cc">CC</button>' : ''}<button class="clip-round" id="cl-pause" title="Pausar (Esc)">⏸</button></div>
     <div id="cl-video"></div>
     <div id="cl-lyrics" class="clip-lyrics"></div>
     <div class="clip-fb" id="cl-fb"></div>
@@ -417,6 +426,11 @@ function clipPlay(clip, mode, difficulty) {
     if (!(ended && open.length)) player.play();
   };
   const shift = (s) => { offset += s; clip.offset = offset; saveClip(clip); $('#cl-offset').textContent = `ajuste: ${offset > 0 ? '+' : ''}${offset.toFixed(1)}s`; };
+  const showCC = () => {
+    const on = !!S.clipCC, b = $('#cl-cc');
+    player.captions(on); b.classList.toggle('on', on); b.title = on ? 'Tirar a legenda do vídeo' : 'Colocar a legenda do vídeo'; b.setAttribute('aria-pressed', on);
+  };
+  if (clip.yt) { $('#cl-cc').onclick = () => { S.clipCC = !S.clipCC; save(); showCC(); }; showCC(); }
   $('#cl-pause').onclick = () => setPaused(!paused);
   $('#cl-resume').onclick = () => setPaused(false);
   $('#cl-restart').onclick = () => clipPlay(clip, mode, difficulty);

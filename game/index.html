@@ -111,6 +111,9 @@
   .shake { animation:shake .45s; } .lunge { animation:lunge .5s; } .lungeL { animation:lungeL .5s; } .block { animation:blockf .6s; }
   .phase { text-align:center; font-weight:700; padding:8px 12px 0; } .phase.atk { color:var(--warn-tx); } .phase.def { color:var(--primary-d); }
   .qtext { font-size:1.05rem; font-weight:700; padding:2px 16px 8px; text-align:center; }
+  #trpop { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); background: var(--card); color: var(--text); border: 2px solid var(--primary); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; }
+  .tr-head { display: flex; gap: 8px; align-items: baseline; } .tr-head span { color: var(--muted); flex: 1; } .tr-head button { background: none; border: 0; color: var(--muted); cursor: pointer; }
+  .tr-en { font-size: .85rem; color: var(--muted); margin: 6px 0 4px; } .tr-pt { font-weight: 700; margin-bottom: 8px; }
 </style>
 <link rel="stylesheet" href="../css/nav.css">
 <link rel="stylesheet" href="../css/theme.css">
@@ -153,7 +156,7 @@
 </header>
 <main>
   <h1>Aventura 2D 🗡️</h1>
-  <p class="sub">Cumpra tarefas em inglês para subir de nível e desbloquear novos cenários.</p>
+  <p class="sub">Cumpra tarefas em inglês para subir de nível e desbloquear novos cenários. Dê <b>dois cliques</b> numa frase para traduzir.</p>
   <div class="tabs" id="tabs"></div>
   <details class="scn" id="scn">
     <summary>✨ Criar cenário com IA</summary>
@@ -200,6 +203,7 @@
 <script src="story.js"></script>
 <script src="../js/errors.js"></script>
 <script src="game.js"></script>
+<script src="translate.js"></script>
 <script src="../js/nav.js"></script>
 </body>
 </html>
