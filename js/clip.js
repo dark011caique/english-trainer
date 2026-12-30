@@ -182,12 +182,12 @@ function viewClip() {
   const saved = readLS(CLIP_KEY);
   let file = null;
   try { const d = JSON.parse(sessionStorage.getItem('et.clipDraft')); if (d) { CLIP.draft = d; sessionStorage.removeItem('et.clipDraft'); } } catch {}
-  const row = (title, sub, attrs, extra = '') => `<div class="plan-i"><div style="flex:1"><b>${title}</b><div class="hint">${sub}</div></div><button class="btn sec" ${attrs}>Jogar</button>${extra}</div>`;
+  const row = (title, sub, attrs, extra = '') => `<div class="plan-i"><div style="flex:1"><b>${title}</b><div class="hint">${sub}</div></div><button class="btn sec" ${attrs}>▶ Play</button>${extra}</div>`;
   const record = (id) => (S.clips?.[id] != null ? ` · recorde ${S.clips[id]} pts` : '');
   main.innerHTML = `<h1>Modo Clipe 🎵</h1><p class="sub">Escolha uma música. Ela para sozinha quando chega a palavra que falta.</p>
     ${location.hostname === '127.0.0.1' ? moveNotice() : ''}
     <div class="card"><b>Músicas para começar</b>${CLIP_SONGS.map(([yt, artist, name, note], i) => row(esc(name), esc(`${artist} · ${note}`) + record('yt-' + yt), `data-s="${i}"`)).join('')}</div>
-    <div class="card"><b>Outra música</b><div class="row" style="margin-top:8px"><input class="txt" id="cl-link" type="url" style="flex:1;min-width:180px" placeholder="Cole só o link do YouTube"><button class="btn" id="cl-load">Jogar</button></div>
+    <div class="card"><b>Outra música</b><div class="row" style="margin-top:8px"><input class="txt" id="cl-link" type="url" style="flex:1;min-width:180px" placeholder="Cole só o link do YouTube"><button class="btn" id="cl-load">▶ Play</button></div>
       <div class="hint">A letra é buscada sozinha no LRCLIB, um banco colaborativo, e fica só neste navegador.</div><div class="hint" id="cl-msg"></div></div>
     ${saved.length ? `<div class="card"><b>Meus clipes</b>${saved.map((c, i) => row(esc(c.title), `${c.lines.length} linhas${record(c.id)}`, `data-c="${i}"`, `<button class="btn ghost" data-x="${i}" title="Apagar">🗑️</button>`)).join('')}</div>` : ''}
     <div class="card"><b>Sem vídeo? Textos narrados pelo app</b>${CLIP_TEXTS.map((t, i) => row(`${esc(t.title)} <span class="badge ${t.level}">${t.level}</span>`, record(t.id).slice(3), `data-t="${i}"`)).join('')}</div>
@@ -404,7 +404,7 @@ function clipPlay(clip, mode, difficulty) {
     updateChips();
     main.innerHTML = `<div class="card" style="text-align:center"><div class="big-num">${total ? score : '🎤'}</div>
       <h2>${total ? `${hits} de ${seen} de primeira (${pct}%)` : 'Fim do karaokê!'}</h2>${record && score ? '<p>🏆 Novo recorde!</p>' : ''}
-      <div class="row" style="justify-content:center"><button class="btn" id="cl-replay">Jogar de novo</button><button class="btn ghost" id="cl-back">Modo Clipe</button></div></div>`;
+      <div class="row" style="justify-content:center"><button class="btn" id="cl-replay">▶ Play de novo</button><button class="btn ghost" id="cl-back">Modo Clipe</button></div></div>`;
     $('#cl-replay').onclick = () => clipOptions(clip);
     $('#cl-back').onclick = () => go('clip');
   };
