@@ -68,7 +68,7 @@ function makeGaps(lines, difficulty) {
 function mediaPlayer(box, url) {
   box.innerHTML = '<video class="clip-video" controls playsinline></video>';
   const v = box.firstChild; v.src = url;
-  return { ready: Promise.resolve(), play: () => v.play().catch(() => {}), pause: () => v.pause(), seek: (t) => (v.currentTime = t), time: () => v.currentTime, rate: (r) => (v.playbackRate = r), playing: () => !v.paused, over: () => v.ended, destroy: () => v.pause() };
+  return { ready: Promise.resolve(), play: () => v.play().catch(() => {}), pause: () => v.pause(), seek: (t) => (v.currentTime = t), time: () => v.currentTime, rate: (r) => (v.playbackRate = r), volume: (n) => { v.volume = n / 100; v.muted = !n; }, playing: () => !v.paused, over: () => v.ended, destroy: () => v.pause() };
 }
 let ytApi = null;
 function loadYouTubeApi() {
@@ -97,7 +97,7 @@ function youtubePlayer(box, videoId, onError, vars = {}) {
     });
   }));
   const call = (f, ...a) => (p && p[f] ? p[f](...a) : 0);
-  return { ready, play: () => call('playVideo'), pause: () => call('pauseVideo'), seek: (t) => call('seekTo', t, true), time: () => call('getCurrentTime') || 0, rate: (r) => call('setPlaybackRate', r), captions: (on) => { cc = on; applyCC(); }, playing: () => call('getPlayerState') === 1, over: () => call('getPlayerState') === 0, destroy: () => { dead = true; try { p?.destroy(); } catch {} } };
+  return { ready, play: () => call('playVideo'), pause: () => call('pauseVideo'), seek: (t) => call('seekTo', t, true), time: () => call('getCurrentTime') || 0, rate: (r) => call('setPlaybackRate', r), captions: (on) => { cc = on; applyCC(); }, volume: (n) => { call(n ? 'unMute' : 'mute'); call('setVolume', n); }, playing: () => call('getPlayerState') === 1, over: () => call('getPlayerState') === 0, destroy: () => { dead = true; try { p?.destroy(); } catch {} } };
 }
 
 /* o YouTube recusa clipes de música em 127.0.0.1 */
@@ -315,6 +315,7 @@ function clipPlay(clip, mode, difficulty, syncNow) {
       <div class="clip-bonus" title="Multiplicador de pontos">×<b id="cl-bonus">1</b></div>
       ${clip.yt ? '<button class="clip-round clip-cc" id="cl-cc">CC</button>' : ''}<button class="clip-round" id="cl-pause" title="Pausar (Esc)">⏸</button></div>
     <div id="cl-video"></div>
+    ${clip.voice ? '' : '<div class="clip-vol"><button type="button" id="cl-mute" title="Silenciar">🔊</button><input type="range" id="cl-vol" min="0" max="100" step="5" aria-label="Volume da música"><span id="cl-vol-n"></span></div>'}
     <div id="cl-lyrics" class="clip-lyrics"></div>
     <div class="clip-fb" id="cl-fb"></div>
     <div class="clip-nav"><button class="clip-round" id="cl-again" title="Ouvir a linha de novo">⏮</button><button class="clip-round" id="cl-skip" title="Pular a linha">⏭</button></div>
@@ -485,6 +486,19 @@ function clipPlay(clip, mode, difficulty, syncNow) {
     if (i + 1 >= clip.lines.length) return finish();
     i++; show(true);
   };
+  // volume da música: fica guardado para as próximas
+  const volume = () => (Number.isFinite(S.clipVol) ? S.clipVol : 100);
+  const showVolume = () => {
+    const n = volume();
+    player.volume(n); $('#cl-vol').value = n; $('#cl-vol-n').textContent = `${n}%`;
+    $('#cl-mute').textContent = n ? (n < 50 ? '🔉' : '🔊') : '🔇'; $('#cl-mute').title = n ? 'Silenciar' : 'Voltar o som';
+  };
+  if (!clip.voice) {
+    let before = volume() || 100;
+    $('#cl-vol').oninput = (e) => { S.clipVol = +e.target.value; showVolume(); };
+    $('#cl-vol').onchange = (e) => { save(); e.target.blur(); }; // solta o foco para as teclas 1–4 voltarem a valer
+    $('#cl-mute').onclick = () => { if (volume()) before = volume(); S.clipVol = volume() ? 0 : before; save(); showVolume(); };
+  }
   CLIP.keys = (e) => {
     if (!alive()) return;
     if (e.key === 'Escape') return setPaused(!paused);
@@ -500,6 +514,7 @@ function clipPlay(clip, mode, difficulty, syncNow) {
   $('#cl-stage').scrollIntoView({ block: 'start' });
   (player ? player.ready : Promise.resolve()).then(() => {
     if (!alive()) return;
+    if (player) showVolume(); // o tocador só aceita o volume depois de pronto
     startButtons();
     if (player) CLIP.timer = setInterval(watch, 100);
     if (syncNow) beginSync();

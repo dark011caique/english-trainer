@@ -296,7 +296,7 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 .clip-track i { display: block; height: 100%; width: 0; background: #a78bfa; transition: width .3s; }
 .clip-bonus { font-weight: 800; border: 3px solid #a78bfa; border-radius: 50%; width: 42px; height: 42px; display: grid; place-content: center; grid-auto-flow: column; flex: none; }
 .clip-round { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: #ffffff1c; color: #fff; cursor: pointer; font-size: 1rem; }
-.clip-video, .clip-yt { width: 100%; max-width: calc(36vh * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; background: #000; border-radius: 10px; display: block; }
+.clip-video, .clip-yt { width: 100%; max-width: calc(32vh * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; background: #000; border-radius: 10px; display: block; }
 .clip-yt iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; display: block; }
 .clip-voice { text-align: center; font-size: 1.3rem; padding: 34px 12px; background: #ffffff12; border-radius: 10px; }
 .clip-lyrics { text-align: center; margin-top: 8px; }
@@ -338,3 +338,7 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 .clip-cc.on { opacity: 1; background: #a78bfa; color: #17163a; }
 .clip-start { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .clip-link { background: none; border: 0; color: #c7c9f5; text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; }
+.clip-vol { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: .85rem; color: #c7c9f5; }
+.clip-vol button { background: none; border: 0; cursor: pointer; font-size: 1.1rem; }
+.clip-vol input { width: min(220px, 50vw); accent-color: #a78bfa; }
+.clip-vol span { min-width: 3.2em; }
