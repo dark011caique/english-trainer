@@ -336,3 +336,5 @@ select.chip-s { border: 0; font: inherit; font-weight: 800; color: var(--primary
 @media (max-width: 480px) { .clip-setup { padding: 16px; } .clip-picks { gap: 8px; } .clip-pick small { font-size: .7rem; } }
 .clip-cc { font-weight: 800; font-size: .85rem; opacity: .7; }
 .clip-cc.on { opacity: 1; background: #a78bfa; color: #17163a; }
+.clip-start { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.clip-link { background: none; border: 0; color: #c7c9f5; text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; }

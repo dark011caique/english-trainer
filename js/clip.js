@@ -109,11 +109,23 @@ function wireMove() { main.querySelectorAll('.cl-move').forEach((b) => (b.onclic
 const CLIP_SONGS = [
   ['yKNxeF4KMsY', 'Coldplay', 'Yellow', 'mais lenta, boa para começar'],
   ['450p7goxZqg', 'John Legend', 'All of Me', 'romântica'],
-  ['YQHsXMglC9A', 'Adele', 'Hello', 'dicção clara'],
+  ['YQHsXMglC9A', 'Adele', 'Hello', 'dicção clara', 81],
   ['hT_nvWreIhg', 'OneRepublic', 'Counting Stars', 'ritmo médio'],
   ['ZbZSe6N_BXs', 'Pharrell Williams', 'Happy', 'animada'],
   ['JGwWNGJdvx8', 'Ed Sheeran', 'Shape of You', 'rápida, mais difícil'],
 ];
+
+/* o 5º campo é o segundo do vídeo em que o canto começa (clipes com introdução) */
+const sungAt = (videoId) => CLIP_SONGS.find((x) => x[0] === videoId)?.[4];
+function presetSync(clip) {
+  const at = sungAt(clip.yt);
+  if (at && !clip.offset && clip.lines[0]?.t != null) clip.offset = Math.round((at - clip.lines[0].t - 0.2) * 10) / 10;
+}
+/** Nos clipes com introdução a duração engana: vale a versão cujos tempos mais concordam com as outras. */
+function byConsensus(found) {
+  const span = (x) => x.lines[x.lines.length - 1].t - x.lines[0].t, mid = found.map(span).sort((a, b) => a - b)[Math.floor(found.length / 2)];
+  return found.sort((a, b) => Math.abs(span(a) - mid) - Math.abs(span(b) - mid));
+}
 
 /** Título e duração, lidos do próprio tocador do YouTube. */
 async function videoMeta(videoId) {
@@ -172,6 +184,7 @@ async function loadSong(videoId, known) {
       if (!found.length && meta.author) found = await findLyrics(`${meta.author} ${query}`, meta.duration);
       if (!alive()) return;
       if (!found.length) return fail('Não achei a letra com tempos para este vídeo. Corrija o nome e busque de novo.');
+      if (sungAt(videoId)) found = byConsensus(found);
       clipOptions({ id: 'yt-' + videoId, yt: videoId, title: known || meta.title.replace(/\([^)]*\)|\[[^\]]*\]/g, '').trim(), lines: found[0].lines, offset: 0, choices: found });
     } catch (e) { if (alive()) fail(e.message || 'Sem internet?'); }
   };
@@ -268,6 +281,7 @@ function clipSync(clip) {
 /* ---------- modo e dificuldade ---------- */
 function clipOptions(clip) {
   clipStop();
+  presetSync(clip);
   const card = (v, icon, name, note, on) => `<button class="tab clip-pick ${on ? 'active' : ''}" data-v="${v}"><span>${icon}</span><b>${name}</b><small>${note}</small></button>`;
   const letter = clip.choices?.length > 1 ? `<div class="clip-field"><label for="cl-choice">Versão da letra</label><select class="txt" id="cl-choice">${clip.choices.map((c, i) => `<option value="${i}" ${c.lines === clip.lines ? 'selected' : ''}>Versão ${i + 1} · ${c.lines.length} linhas · ${esc(c.name)}</option>`).join('')}</select><div class="hint">Se a letra não bater com a música, troque aqui.</div></div>` : '';
   main.innerHTML = `${clipHeader(clip)}<div class="card clip-setup">
@@ -278,12 +292,12 @@ function clipOptions(clip) {
       ${letter}<button class="btn big clip-go" id="cl-play">▶ Começar</button></div>`;
   $('#cl-back').onclick = () => go('clip');
   main.querySelectorAll('.clip-pick').forEach((b) => (b.onclick = () => { b.parentElement.querySelectorAll('.clip-pick').forEach((x) => x.classList.toggle('active', x === b)); }));
-  if ($('#cl-choice')) $('#cl-choice').onchange = (e) => (clip.lines = clip.choices[e.target.value].lines);
+  if ($('#cl-choice')) $('#cl-choice').onchange = (e) => { clip.lines = clip.choices[e.target.value].lines; clip.offset = 0; presetSync(clip); };
   $('#cl-play').onclick = () => saveClip(clip) || clipPlay(clip, $('#cl-mode .active').dataset.v, $('#cl-diff .active').dataset.v);
 }
 
 /* ---------- jogo: placar, vídeo, letra correndo e quatro opções ---------- */
-function clipPlay(clip, mode, difficulty) {
+function clipPlay(clip, mode, difficulty, syncNow) {
   clipStop();
   const id = CLIP.seq, alive = () => id === CLIP.seq && current === 'clip';
   const data = makeGaps(clip.lines, mode === 'karaoke' ? 'easy' : difficulty);
@@ -291,7 +305,7 @@ function clipPlay(clip, mode, difficulty) {
   const vocabulary = [...new Set([...clip.lines.flatMap((l) => clipWords(l.text)), 'the', 'time', 'never', 'away', 'there', 'where', 'right', 'light'].map((w) => w.toLowerCase()).filter((w) => w.length >= 3))];
   const total = data.reduce((a, d) => a + d.gaps.length, 0);
   let i = 0, open = [], score = 0, streak = 0, hits = 0, wrong = 0, skipped = 0, filled = 0;
-  let started = false, ended = false, paused = false, slow = false, seeking = 0, holdUntil = 0, offset = clip.offset || 0, missed = false;
+  let started = false, ended = false, paused = false, slow = false, seeking = 0, holdUntil = 0, offset = clip.offset || 0, missed = false, syncing = false;
   const bonus = () => Math.min(5, 1 + Math.floor(streak / 3));
 
   main.innerHTML = `<div class="clip-stage" id="cl-stage">
@@ -306,7 +320,7 @@ function clipPlay(clip, mode, difficulty) {
     <div class="clip-nav"><button class="clip-round" id="cl-again" title="Ouvir a linha de novo">⏮</button><button class="clip-round" id="cl-skip" title="Pular a linha">⏭</button></div>
     <div id="cl-input"></div>
     <div class="clip-menu" id="cl-menu" hidden>
-      <button id="cl-resume">Continuar</button><button id="cl-restart">Reiniciar</button><button id="cl-giveup">Desistir</button><button id="cl-exit">Sair</button>
+      <button id="cl-resume">Continuar</button><button id="cl-restart">Reiniciar</button>${clip.voice ? '' : '<button id="cl-resync">Acertar o início da letra</button>'}<button id="cl-giveup">Desistir</button><button id="cl-exit">Sair</button>
       <div class="clip-conf"><button id="cl-slow">🐢 Devagar: não</button>
         ${clip.voice ? '' : '<div>A pausa vem na hora errada?<br><button id="cl-early">Parar mais cedo</button><button id="cl-late">Parar mais tarde</button> <span id="cl-offset"></span></div>'}</div></div></div>`;
   const player = clip.voice ? null : (CLIP.player = makePlayer(clip, $('#cl-video'), (m) => { if (alive()) clipBlocked($('#cl-video'), m); }, { controls: 0, disablekb: 1 }));
@@ -350,7 +364,7 @@ function clipPlay(clip, mode, difficulty) {
   };
   const draw = () => { hud(); lyrics(); choices(); };
 
-  const span = () => ({ from: Math.max(0, clip.lines[i].t + offset), to: clip.lines[i].end + offset });
+  const span = () => ({ from: Math.max(0, clip.lines[i].t + offset - (i ? 0 : 1.5)), to: clip.lines[i].end + offset });
   const waiting = () => ($('#cl-fb').textContent = '⏸ A música parou: complete a palavra que falta.');
   /** Toca a linha i. No texto narrado a voz avisa o fim; no vídeo quem cuida é o vigia abaixo. */
   const playLine = (seek) => {
@@ -364,6 +378,7 @@ function clipPlay(clip, mode, difficulty) {
   };
   const watch = () => {
     if (!alive()) return clearInterval(CLIP.timer);
+    if (syncing) return;
     if (!started) { if (player.playing()) start(); return; }
     if (paused || Date.now() < holdUntil) return;
     const now = player.time(), done = now >= span().to - 0.1 || player.over();
@@ -379,6 +394,27 @@ function clipPlay(clip, mode, difficulty) {
     i++; show(false);
   };
   const start = () => { if (started) return; started = true; show(true); };
+  /** Clipes com introdução: a pessoa marca quando o canto começa e toda a letra anda junto. */
+  const startButtons = () => {
+    $('#cl-input').innerHTML = `<div class="clip-start"><button class="btn big" id="cl-start">▶ Tocar</button>${clip.voice ? '' : '<button class="clip-link" id="cl-intro">A música tem introdução? Acertar o início da letra</button>'}</div>`;
+    $('#cl-start').onclick = start;
+    if (!clip.voice) $('#cl-intro').onclick = beginSync;
+  };
+  const beginSync = () => {
+    syncing = true; paused = false; $('#cl-menu').hidden = true;
+    open = [...data[0].gaps]; lyrics(); // sem mostrar as respostas enquanto se ajusta
+    player.seek(0); player.play();
+    const first = clip.lines[0].text.split(' ').slice(0, 3).join(' ');
+    $('#cl-fb').textContent = `Espere o canto começar (“${first}…”) e aperte o botão.`;
+    $('#cl-input').innerHTML = '<div class="clip-start"><button class="btn big" id="cl-sung">🎤 Começou a cantar!</button><button class="clip-link" id="cl-jump">Pular 10 segundos da introdução</button><button class="clip-link" id="cl-nosync">Cancelar</button></div>';
+    $('#cl-jump').onclick = () => player.seek(player.time() + 10);
+    $('#cl-nosync').onclick = () => clipPlay(clip, mode, difficulty);
+    $('#cl-sung').onclick = () => {
+      offset = Math.round((player.time() - clip.lines[0].t - 0.3) * 10) / 10; // 0,3 s do tempo de reação
+      clip.offset = offset; saveClip(clip);
+      syncing = false; started = true; show(true);
+    };
+  };
 
   const info = () => ({ q: `Clipe “${clip.title}”: ${data[i].parts.map((p, k) => (k === open[0] ? '_____' : p)).join('')}`, right: data[i].parts[open[0]] });
   const closeGap = () => {
@@ -437,6 +473,7 @@ function clipPlay(clip, mode, difficulty) {
   $('#cl-giveup').onclick = () => finish(true);
   $('#cl-exit').onclick = () => go('clip');
   $('#cl-slow').onclick = () => { slow = !slow; $('#cl-slow').textContent = `🐢 Devagar: ${slow ? 'sim' : 'não'}`; player?.rate(slow ? 0.75 : 1); };
+  if (!clip.voice) $('#cl-resync').onclick = () => clipPlay(clip, mode, difficulty, true);
   if (!clip.voice) { $('#cl-early').onclick = () => shift(-0.5); $('#cl-late').onclick = () => shift(0.5); }
   $('#cl-again').onclick = () => { if (!started || paused) return; if (clip.voice) stopAudio(); $('#cl-fb').textContent = ''; playLine(true); };
   $('#cl-skip').onclick = () => {
@@ -456,14 +493,15 @@ function clipPlay(clip, mode, difficulty) {
   };
   document.addEventListener('keydown', CLIP.keys);
 
+  open = [...(data[0]?.gaps || [])]; // antes de tocar, as lacunas já aparecem vazias
   draw();
   // o navegador só deixa tocar som depois de um clique; o botão garante isso
   $('#cl-input').innerHTML = '<div style="text-align:center"><button class="btn big" id="cl-start" disabled>Carregando…</button></div>';
   $('#cl-stage').scrollIntoView({ block: 'start' });
   (player ? player.ready : Promise.resolve()).then(() => {
     if (!alive()) return;
-    const b = $('#cl-start'); b.disabled = false; b.textContent = '▶ Tocar';
-    b.onclick = start;
+    startButtons();
     if (player) CLIP.timer = setInterval(watch, 100);
+    if (syncNow) beginSync();
   }).catch((e) => { if (alive()) $('#cl-fb').textContent = '⚠️ ' + e.message; });
 }
